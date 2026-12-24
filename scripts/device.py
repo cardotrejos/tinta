@@ -35,6 +35,33 @@ def known_table(offset):
     return (rows + b"\xeb\xeb" + b"\xff"*14 + md5(rows).digest()).ljust(SECTOR, b"\xff")
 
 
+def factory_layout(original, model):
+    rows = partitions(original)
+    table = original[TABLE:TABLE + SECTOR]
+    end = 32 * len(rows)
+    marker = b"\xeb\xeb" + b"\xff" * 14 + md5(table[:end]).digest()
+    require(rows and table[end:end + len(marker)] == marker,
+            "No se pudo comprobar la tabla de particiones original.")
+    regions = {row["label"]: row for row in rows}
+    require(len(regions) == len(rows) and "ota_0" in regions and "ota_1" in regions,
+            "Faltan bancos de aplicación o hay nombres de partición repetidos.")
+    previous = TABLE + SECTOR
+    for row in sorted(rows, key=lambda item: item["offset"]):
+        require(row["offset"] >= previous and row["offset"] % SECTOR == 0 and row["size"] % SECTOR == 0,
+                "Las particiones se superponen o no respetan el tamaño de sector.")
+        previous = row["offset"] + row["size"]
+    offset, stock = MODELS[model]
+    first = regions["ota_0"]
+    spare = regions["ota_1"]
+    require(first["kind"] == spare["kind"] == 0 and first["flags"] == spare["flags"] == 0 and
+            first.get("project") == stock and first["offset"] == 0x20000 and
+            first["offset"] + first["size"] == offset and first["subtype"] == 16 and
+            spare["offset"] == offset and spare["size"] >= SLOT and spare["subtype"] == 17 and
+            original[offset:offset+SLOT] == b"\xff"*SLOT,
+            "Diseño de memoria distinto o banco de reserva ocupado.")
+    return offset, first
+
+
 def plan(model, folder, restore=False):
     folder = folder / model
     meta = json.loads((folder / "manifest.json").read_text())
@@ -42,15 +69,7 @@ def plan(model, folder, restore=False):
     require(meta["model"] == model and len(original) == FLASH and sha(original) == meta["sha256"],
             "El respaldo o el modelo no coincide con el manifiesto.")
     require((folder / "read2.bin").read_bytes() == original, "Las copias de origen difieren.")
-    regions = {p["label"]: p for p in partitions(original)}
-    offset, stock = MODELS[model]
-    first = regions["ota_0"]
-    spare = regions["ota_1"]
-    require(first.get("project") == stock and first["offset"] == 0x20000 and
-            first["offset"] + first["size"] == offset and first["subtype"] == 16 and
-            spare["offset"] == offset and spare["size"] >= SLOT and spare["subtype"] == 17 and
-            original[offset:offset+SLOT] == b"\xff"*SLOT,
-            "Diseño de memoria distinto o banco de reserva ocupado.")
+    offset, first = factory_layout(original, model)
     table = known_table(offset)
     app = None
     if not restore:
@@ -79,6 +98,7 @@ def write_checked(esp, address, data, name):
 
 
 def deploy(p, port, action):
+    require(action in ("check", "install", "restore"), "Acción desconocida.")
     require(device(port) == p.usb, "Este USB no corresponde al equipo respaldado.")
     esp = connect(port,p.usb)
     try:
