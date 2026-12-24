@@ -2,7 +2,7 @@
 
 **Tres prioridades en el NOTE4. Una lámina nueva cada mañana en el NOTE4C.** Prepara las páginas en el Mac o el iPhone. Los botones, el reloj y la colección funcionan en la pantalla aunque cierres la app.
 
-[Guía de instalación](docs/instalacion.md) · [Kit y protocolo](docs/kit.md) · [Pruebas con hardware](docs/pruebas.md) · [Diseño](DESIGN.md) · [Blood para ESP32-S3](https://github.com/cardotrejos/blood-esp32/pull/1)
+[English quick start](docs/quickstart.md) · [Instalación](docs/instalacion.md) · [Kit y protocolo](docs/kit.md) · [Pruebas con hardware](docs/pruebas.md) · [Diseño](DESIGN.md) · [Blood para ESP32-S3](https://github.com/cardotrejos/blood-esp32/pull/1)
 
 | NOTE4 · Foco | NOTE4C · Almanaque |
 | --- | --- |
@@ -66,8 +66,6 @@ Este firmware es experimental e independiente de ZecTrix. Probamos USB y Bluetoo
 Para empezar en Blood, abre [el ejemplo de ESP Timer](Examples/Uptime). Muestra cómo reservar una llamada a ESP-IDF para la placa y probar la misma función en el Mac.
 
 [TintaKit](Kit/Sources/TintaKit) se puede usar sin el editor. Empieza por [un ejemplo de Swift y el formato por cable](docs/kit.md). Para añadir un panel, define su paleta y empaquetado, y proporciona un controlador compatible con su electrónica.
-
-**English.** Tinta is an offline e-paper kit for two ESP32-S3 displays. The same Blood engine runs on Apple devices and on the Xtensa chip. Try the editor with `./script/build_and_run.sh`. See the [hardware report](docs/pruebas.md) and the [English compiler guide](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/targets.md#esp32-s3-static-libraries).
 
 ## Licencia
 
