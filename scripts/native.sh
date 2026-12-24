@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Build the target-aware Blood compiler and the e-paper logic it emits.
+# This script never opens a serial device.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd -P)"
+cd "$root"
+mkdir -p vendor/ink-lab build/device build/Notices
+cache="$(cd vendor/ink-lab && pwd -P)"
+bootstrap="$cache/blood-dist/blood"
+if [[ ! -x "$bootstrap" ]]; then scripts/prepare.sh; fi
+export BLOOD_JOBS="${BLOOD_JOBS:-6}"
+clang_root="${ESP_CLANG_ROOT:-$cache/esp-clang}"
+if [[ ! -x "$clang_root/bin/clang" ]]; then
+  if [[ -n "${ESP_CLANG_ROOT:-}" ]]; then echo "Falta clang en $clang_root/bin." >&2; exit 1; fi
+  version="esp-22.1.4_20260825"
+  archive="clang-$version-aarch64-apple-darwin.tar.xz"
+  if [[ ! -f "$cache/$archive" ]]; then
+    curl -fsSL --proto '=https' --proto-redir '=https' --retry 3 \
+      "https://github.com/espressif/llvm-project/releases/download/$version/$archive" -o "$cache/$archive.part"
+    mv "$cache/$archive.part" "$cache/$archive"
+  fi
+  echo "2644010ec3da4a2db653dda99260c2a39d93625452e3bfb9e9b26c035b23e43c  $cache/$archive" | shasum -a 256 -c -
+  mkdir -p "$clang_root"
+  tar -xJf "$cache/$archive" --strip-components 1 -C "$clang_root"
+fi
+"$clang_root/bin/clang" --version | grep -q 'Espressif clang version 22.1.4'
+if [[ -n "${TINTA_BLOOD:-}" ]]; then
+  : "${BLOOD_STD_STORE:?Define BLOOD_STD_STORE para la copia de TINTA_BLOOD}"
+  compiler="$TINTA_BLOOD"
+  store="$BLOOD_STD_STORE"
+else
+  commit="$(cat scripts/blood-revision)"
+  repo="${BLOOD_SOURCE:-$cache/blood-esp32}"
+  if [[ ! -e "$repo/.git" ]]; then
+    if [[ -n "${BLOOD_SOURCE:-}" ]]; then echo "Falta el repositorio en $repo." >&2; exit 1; fi
+    git clone --no-checkout --depth 1 --branch feat/xtensa-esp32s3 https://github.com/cardotrejos/blood-esp32.git "$repo"
+    git -C "$repo" fetch --depth 1 origin "$commit"
+    git -C "$repo" checkout -q --detach "$commit"
+  fi
+  if [[ -z "${BLOOD_SOURCE:-}" && "$(git -C "$repo" rev-parse HEAD)" != "$commit" ]]; then
+    if [[ -n "$(git -C "$repo" status --porcelain)" ]]; then
+      echo "La copia de Blood tiene cambios. Usa BLOOD_SOURCE o conserva los cambios antes de actualizar." >&2
+      exit 1
+    fi
+    git -C "$repo" fetch --depth 1 origin "$commit"
+    git -C "$repo" checkout -q --detach "$commit"
+  fi
+  if [[ -n "$(git -C "$repo" status --porcelain)" ]]; then
+    echo "Usa una revisión de Blood confirmada o define TINTA_BLOOD y BLOOD_STD_STORE." >&2
+    exit 1
+  fi
+  revision="$(git -C "$repo" rev-parse HEAD)"
+  out="$cache/compiler-$revision"
+  compiler="$out/blood"
+  store="$out/sysroot"
+  if [[ ! -f "$out/ready" || ! -x "$compiler" || ! -d "$store" ]]; then
+    mkdir -p "$out"
+    (
+      cd "$repo"
+      unset BLOOD_CC BLOOD_CPU
+      export BLOOD_STD_STORE=0
+      # v0.0.22 knows four OS variants. Compile the strict five-variant
+      # validator against its old standard library, then build the full fork.
+      step="$(cat "$root/scripts/blood-bootstrap-revision")"
+      [[ "$step" =~ ^[0-9a-f]{40}$ ]] || exit 1
+      stage="$cache/bootstrap-$step"
+      if [[ ! -x "$stage/blood" ]]; then
+        if ! git cat-file -e "$step^{commit}" 2>/dev/null; then
+          git fetch --depth 1 origin "$step"
+        fi
+        mkdir -p "$stage"
+        seed_src="$(mktemp -d "$stage/source.XXXXXX")"
+        git archive "$step" | tar -xf - -C "$seed_src"
+        (cd "$seed_src" && "$bootstrap" build --dev blood.drive.main -o "$stage/blood.next")
+        mv "$stage/blood.next" "$stage/blood"
+        rm -rf "$seed_src"
+      fi
+      "$stage/blood" build --dev blood.drive.main -o "$compiler"
+      "$compiler" build --std-store "$store"
+    )
+    touch "$out/ready"
+  fi
+fi
+# Only the cross-build uses Espressif's clang and llvm-ar. Apple products
+# continue to use the stock seed compiler and Xcode.
+export PATH="$clang_root/bin:$PATH" BLOOD_STD_STORE="$store" BLOOD_CC="$clang_root/bin/clang"
+unset BLOOD_CPU
+lib="$root/build/device/libTintaPaper.a"
+header="$root/build/device/TintaPaper.h"
+(cd Engine && "$compiler" build paper --target esp32s3 --emit staticlib --emit-header "$header" -o "$lib")
+llvm-readelf -h "$lib" | awk '
+  /Class:/ { if ($2 != "ELF32") bad++ }
+  /Machine:/ { n++; if ($0 !~ /Xtensa/) bad++ }
+  END { if (!n || bad) exit 1; print n, "objetos ELF32 Xtensa" }'
+symbols="$(llvm-nm --defined-only --extern-only "$lib")"
+for symbol in paper_day paper_plate paper_focus paper_draw paper_code paper_size paper_sample; do
+  grep -q " T $symbol$" <<<"$symbols" || { echo "Falta $symbol" >&2; exit 1; }
+done
+cp "$clang_root/LICENSE.txt" build/Notices/Espressif-LLVM.txt

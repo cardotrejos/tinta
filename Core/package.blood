@@ -1,0 +1,5 @@
+Package {
+    name: "tinta"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["tinta_size", "tinta_render", "tinta_unpack", "tinta_damage"] }
+}

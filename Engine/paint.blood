@@ -1,0 +1,101 @@
+namespace paper
+
+// Five-column numerals at three sizes. Each byte describes one scanline.
+priv const DIGITS: [u8; 70] = [
+    14,17,17,17,17,17,14, 4,12,4,4,4,4,14, 30,1,1,14,16,16,31,
+    30,1,1,14,1,1,30, 2,6,10,18,31,2,2, 31,16,16,30,1,1,30,
+    14,16,16,30,17,17,14, 31,1,2,4,8,8,8, 14,17,17,14,17,17,14,
+    14,17,17,15,1,1,14
+]
+
+priv fn box(mut buf: [u8], bits: u8, x: u32, y: u32, w: u32, h: u32, ink: u8) {
+    for row in y..(y + h) {
+        for col in x..(x + w) {
+            let offset = (row * 400 + col) * bits.to_u32()
+            let shift = 8 - bits - (offset & 7).to_u8()
+            let mask = ((1u8 << bits) - 1) << shift
+            let i = (offset >> 3).to_u64()
+            buf[i] = (buf[i] & (255u8 ^ mask)) | (ink << shift)
+        }
+    }
+}
+
+priv fn digit(mut buf: [u8], bits: u8, x: u32, y: u32, value: u32, scale: u32) {
+    for row in 0u32..7 {
+        let segment = DIGITS[((value % 10) * 7 + row).to_u64()]
+        for col in 0u32..5 {
+            if (segment & (16u8 >> col.to_u8())) != 0 {
+                box(mut buf, bits, x + col * scale, y + row * scale, scale, scale, 0)
+            }
+        }
+    }
+}
+
+/// Paint a temporary six-digit pairing code on one- or two-bit paper.
+@export("paper_code")
+pub fn code(mut buf: [u8], bits: u8, value: u32) -> u8 {
+    if bits != 1 && bits != 2 { return 0 }
+    if value >= 1000000 || buf.len() != 15000 * bits.to_u64() { return 0 }
+    let rest = value
+    for i in 0u32..6 {
+        digit(mut buf, bits, 24 + (5 - i) * 60, 109, rest % 10, 10)
+        rest /= 10
+    }
+    1
+}
+
+priv fn playback(mut buf: [u8], word: u32) {
+    if (word & LEFT) == 0 {
+        for j in 0u32..7 { box(mut buf, 1, 140 + j * 2, 66 + j * 2, 3, 4, 0) }
+        for j in 0u32..12 { box(mut buf, 1, 152 + j * 2, 78 - j * 2, 3, 4, 0) }
+    } else if (word & RUNNING) != 0 {
+        box(mut buf, 1, 144, 56, 7, 26, 0)
+        box(mut buf, 1, 158, 56, 7, 26, 0)
+    } else {
+        for i in 0u32..22 { box(mut buf, 1, 144 + i, 56 + i / 2, 1, 24 - i, 0) }
+    }
+}
+
+priv fn priorities(mut buf: [u8], word: u32) {
+    let selected = word >> 13 & 3
+    let done = word >> 15 & 7
+    for i in 0u32..3 {
+        let y = 147 + 43 * i
+        box(mut buf, 1, 24, y, 21, 21, 0)
+        if (done & (1u32 << i)) != 0 {
+            for j in 0u32..5 { box(mut buf, 1, 27 + j, y + 9 + j, 3, 3, 1) }
+            for j in 0u32..9 { box(mut buf, 1, 31 + j, y + 13 - j, 3, 3, 1) }
+        } else {
+            box(mut buf, 1, 26, y + 2, 17, 17, 1)
+        }
+        if selected == i {
+            for r in (y - 9)..(y + 30) {
+                for col in 2u32..48 {
+                    let p = (r * 50 + col).to_u64()
+                    buf[p] = buf[p] ^ 255
+                }
+            }
+        }
+    }
+}
+
+/// Overlay a fresh monochrome base, so one touch and one physical click draw the same pixels.
+@export("paper_draw")
+pub fn draw(mut buf: [u8], word: u32, minutes: u32) -> u8 {
+    if buf.len() != 15000 || !valid(word, minutes) { return 0 }
+    let left = word & LEFT
+    let shown = (left + 59) / 60
+    let sessions = word >> 18 & 127
+    digit(mut buf, 1, 22, 55, shown / 10, 9)
+    digit(mut buf, 1, 77, 55, shown % 10, 9)
+    digit(mut buf, 1, 317, 56, sessions / 10, 3)
+    digit(mut buf, 1, 337, 56, sessions % 10, 3)
+    playback(mut buf, word)
+    let fill = 33 * (minutes * 60 - left) / (minutes * 60)
+    for i in 0u32..33 {
+        if i < fill { box(mut buf, 1, 182 + i * 6, 97, 4, 18, 0) }
+        else { box(mut buf, 1, 182 + i * 6, 107, 4, 8, 0) }
+    }
+    priorities(mut buf, word)
+    1
+}

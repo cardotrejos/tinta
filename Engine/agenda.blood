@@ -1,0 +1,65 @@
+namespace paper
+
+/// Wall-clock seconds. The next page arrives at 06:00 local time, even offline.
+@export("paper_day")
+pub fn day(seconds: u32) -> u32 {
+    if seconds < 21600 { return 0 }
+    (seconds - 21600) / 86400
+}
+
+/// Day 20811 (2026-12-24) is the first print in the collection.
+@export("paper_plate")
+pub fn plate(local_day: u32) -> u32 {
+    (local_day % 32 + (32 - 20811u32 % 32)) % 32
+}
+
+// Compact state carried across both ABIs. Bits 0–12 hold the seconds left,
+// 13–14 selection, 15–17 completion mask, 18–24 finished blocks and 25 playback.
+priv const RUNNING: u32 = 1u32 << 25
+priv const LEFT: u32 = (1u32 << 13) - 1
+
+priv fn valid(word: u32, minutes: u32) -> bool {
+    if minutes < 1 || minutes > 90 || word >> 26 != 0 { return false }
+    if (word & LEFT) > minutes * 60 || (word >> 13 & 3) > 2 || (word >> 18 & 127) > 99 { return false }
+    (word & RUNNING) == 0 || (word & LEFT) != 0
+}
+
+/// Action IDs are shared by physical keys and touch input. The operation is deterministic
+/// even if the board skipped many seconds in light sleep, or an image was redrawn slowly.
+@export("paper_focus")
+pub fn focus(word: u32, minutes: u32, action: u32, elapsed: u32) -> u32 {
+    if !valid(word, minutes) { return 0xffffffffu32 }
+    let left = word & LEFT
+    let selected = word >> 13 & 3
+    let done = word >> 15 & 7
+    let blocks = word >> 18 & 127
+    let running = word & RUNNING
+    if action == 0 { return minutes * 60 }
+    if action == 1 { selected = (selected + 2) % 3 }
+    if action == 2 { selected = (selected + 1) % 3 }
+    if action == 3 {
+        if left == 0 { left = minutes * 60 }
+        running = running ^ RUNNING
+    }
+    if action == 4 {
+        done = done ^ (1u32 << selected)
+        if (done & (1u32 << selected)) != 0 && done != 7 {
+            selected = (selected + 1) % 3
+            if (done & (1u32 << selected)) != 0 { selected = (selected + 1) % 3 }
+        }
+    }
+    if action == 5 || (action == 4 && done == 7) {
+        running = 0
+        left = minutes * 60
+    }
+    if action == 6 && running != 0 {
+        if elapsed < left { left -= elapsed }
+        else {
+            running = 0
+            left = 0
+            if blocks < 99 { blocks += 1 }
+        }
+    }
+    if action > 6 { return 0xffffffffu32 }
+    left | (selected << 13) | (done << 15) | (blocks << 18) | running
+}

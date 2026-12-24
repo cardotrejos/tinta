@@ -1,0 +1,52 @@
+namespace tinta
+
+test "panel sizes and invalid dimensions" {
+    assert frame_size(400, 300, 1) == 15000
+    assert frame_size(400, 300, 2) == 30000
+    assert frame_size(400, 300, 4) == 60000
+    assert frame_size(9, 7, 1) == 14
+    assert frame_size(400, 300, 3) == 0
+    assert frame_size(std.u64.MAX, 300, 1) == 0
+    assert frame_size(400, 0, 1) == 0
+}
+
+test "NOTE4C black white red yellow is 00 01 11 10" {
+    let palette: [u8; 12] = [0,0,0, 255,255,255, 255,255,0, 255,0,0]
+    let src: [u8; 16] = [0,0,0,255, 255,255,255,255, 255,0,0,255, 255,255,0,255]
+    let dst: [u8; 1] = [255]
+    assert render(4, 1, 2, 1, palette, src, mut dst) == 1
+    assert dst[0] == 0x1e
+    let back = Vec.filled<u8>(16, 0)
+    assert unpack(4, 1, 2, palette, dst, mut back) == 16
+    for i in 0..16u64 { assert back[i] == src[i] }
+}
+
+test "transparent pixels become paper, every row starts fresh" {
+    let bw: [u8; 6] = [0,0,0,255,255,255]
+    let src: [u8; 8] = [0,0,0,0, 0,0,0,255]
+    let dst: [u8; 2] = [255,255]
+    assert render(1, 2, 1, 0, bw, src, mut dst) == 2
+    assert dst[0] == 128 && dst[1] == 0
+    assert render(2, 2, 1, 0, bw, src, mut dst) == 0
+    let small: [u8; 1] = [0]
+    assert unpack(1, 2, 1, bw, dst, mut small) == 0
+}
+
+test "diffusion spreads half-tone error into the next pixel" {
+    let bw: [u8; 6] = [0,0,0,255,255,255]
+    let src: [u8; 8] = [128,128,128,255, 128,128,128,255]
+    let dst: [u8; 1] = [0]
+    assert render(2, 1, 1, 1, bw, src, mut dst) == 1
+    assert dst[0] == 128
+    assert render(2, 1, 1, 0, bw, src, mut dst) == 1
+    assert dst[0] == 192
+}
+
+test "damage bounds align to bytes and clip the last column" {
+    let rect: [u32; 4] = [0,0,0,0]
+    let a: [u8; 4] = [0,0,0,0]
+    let b: [u8; 4] = [0,0,0,128]
+    assert damage(9, 2, a, a, mut rect) == 1
+    assert damage(9, 2, a, b, mut rect) == 2
+    assert rect[0] == 8 && rect[1] == 1 && rect[2] == 1 && rect[3] == 1
+}

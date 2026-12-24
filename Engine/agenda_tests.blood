@@ -1,0 +1,32 @@
+namespace paper
+
+test "daily cycle" {
+    let six = 20811u32 * 86400 + 21600
+    assert plate(day(six - 1)) == 31
+    assert plate(day(six)) == 0
+    assert plate(day(six + 86400)) == 1
+    assert plate(day(six + 32 * 86400)) == 0
+}
+
+test "check and advance" {
+    let state = focus(0, 25, 0, 0)
+    assert state == 1500
+    state = focus(state, 25, 4, 0)
+    assert state == 1500 + 8192 + 32768
+    state = focus(state, 25, 4, 0)
+    assert (state >> 13 & 3) == 2 && (state >> 15 & 7) == 3
+    state = focus(state, 25, 4, 0)
+    assert (state >> 15 & 7) == 7 && (state & LEFT) == 1500
+}
+
+test "elapsed time consumes exactly one interval" {
+    let state = focus(60, 1, 3, 0)
+    assert state == RUNNING + 60
+    state = focus(state, 1, 6, 59)
+    assert state == RUNNING + 1
+    state = focus(state, 1, 6, 2)
+    assert state == 1u32 << 18
+    assert focus(state, 1, 6, 60) == state
+    assert focus(state, 1, 3, 0) == (1u32 << 18) + RUNNING + 60
+    assert focus(state, 0, 1, 0) == 0xffffffffu32
+}

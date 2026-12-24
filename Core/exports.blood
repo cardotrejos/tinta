@@ -1,0 +1,23 @@
+namespace tinta
+
+@export("tinta_size")
+pub fn c_size(width: u64, height: u64, bits: u8) -> u64 {
+    frame_size(width, height, bits)
+}
+
+@export("tinta_render")
+pub fn c_render(width: u64, height: u64, bits: u8, dither: u8, palette: [u8],
+                pixels: [u8], mut packed: [u8]) -> u64 {
+    render(width, height, bits, dither, palette, pixels, mut packed)
+}
+
+@export("tinta_unpack")
+pub fn c_unpack(width: u64, height: u64, bits: u8, palette: [u8],
+                packed: [u8], mut pixels: [u8]) -> u64 {
+    unpack(width, height, bits, palette, packed, mut pixels)
+}
+
+@export("tinta_damage")
+pub fn c_damage(width: u64, height: u64, before: [u8], after: [u8], mut rect: [u32]) -> u8 {
+    damage(width, height, before, after, mut rect)
+}

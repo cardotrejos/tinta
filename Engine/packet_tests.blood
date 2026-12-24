@@ -1,0 +1,32 @@
+namespace paper
+
+test "both transports reject a malformed image before allocation" {
+    let h: Vec<u8> = [84,73,1,1,1,25,0,0,0,0,0,107,1,2,3,4]
+    assert size(h, 1) == 15000
+    assert size(h, 2) == 0
+    h[3] = 0
+    assert size(h, 1) == 0
+    h[5] = 0
+    h[4] = 4
+    assert size(h, 1) == 60000
+    h[4] = 2
+    h[6] = 1
+    assert size(h, 2) == 30000
+    assert size(h, 1) == 0
+    h[11] = 255
+    assert size(h, 2) == 0
+    h[11] = 0
+    assert size(h, 2) == 0
+    assert size([], 1) == 0
+}
+
+test "the hardware sample runs one full interval and one partial interval" {
+    let buf = Vec.filled<u8>(15000, 255)
+    for i in 0u32..90 {
+        let state = sample(mut buf, i)
+        assert state >> 26 == 0 && (state & RUNNING) != 0
+        assert (state >> 18 & 127) == 1
+        assert (state >> 15 & 7) == 1u32 << (i % 3)
+        assert (state & LEFT) == ((i + 1) * 60 - i)
+    }
+}

@@ -1,0 +1,4 @@
+# Tinta occupies only the original spare OTA bank. All omitted addresses stay intact.
+# Name, Type, SubType, Offset, Size
+tinta, app, factory, 0x410000, 0x360000
+nvs, data, nvs, , 0x90000

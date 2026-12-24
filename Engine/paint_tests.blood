@@ -1,0 +1,20 @@
+namespace paper
+
+test "a focus page is exactly 15000 bytes" {
+    let buf = Vec.filled<u8>(15000, 255)
+    assert draw(mut buf, 1500, 25) == 1
+    assert buf[138 * 50 + 2] == 0
+    assert buf[181 * 50 + 2] == 255
+    assert draw(mut buf, 1501, 25) == 0
+    assert draw(mut buf, 0, 0) == 0
+    assert code(mut buf, 2, 12) == 0
+    assert code(mut buf, 1, 1000000) == 0
+    assert code(mut buf, 1, 987654) == 1
+}
+
+test "four-ink pairing fills exactly six glyphs" {
+    let buf = Vec.filled<u8>(30000, 85)
+    assert code(mut buf, 2, 0) == 1
+    for i in 0u64..6 { assert buf[10900 + 9 + 15 * i] == 0 }
+    assert buf[20000] == 85
+}

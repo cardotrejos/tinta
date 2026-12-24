@@ -1,0 +1,5 @@
+Package {
+    name: "paper"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["paper_day", "paper_plate", "paper_focus", "paper_draw", "paper_code", "paper_size", "paper_sample"] }
+}
