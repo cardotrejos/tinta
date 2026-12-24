@@ -5,11 +5,11 @@ import TintaKit
 func runUSB(_ args: [String]) async throws {
     let boards = USBBoard.connected()
     guard !boards.isEmpty else {
-        throw InkError.invalid("No se encontró una pantalla respaldada. Revisa el cable y el manifiesto de Tinta.")
+        throw InkError.invalid("No display with a local backup was found. Check the cable and Tinta manifest.")
     }
     func find(_ model: String) throws -> USBBoard {
         let matches = boards.filter { $0.model == model.uppercased() }
-        guard matches.count == 1 else { throw InkError.invalid("Conecta un solo \(model.uppercased()).") }
+        guard matches.count == 1 else { throw InkError.invalid("Connect exactly one \(model.uppercased()).") }
         return matches[0]
     }
     func describe(_ status: BoardStatus) {
@@ -26,7 +26,7 @@ func runUSB(_ args: [String]) async throws {
             [21599,21600,six-1,six,six+1,six+86400,six+31*86400,six+32*86400,0x80000000,UInt32.max]
         for board in selected {
             let count = try await board.verify(seeds:seeds)
-            print("\(board.model) · \(count) casos de temporizador, página y dibujo idénticos en Mac y ESP32-S3.")
+            print("\(board.model) · \(count) timer, page and drawing checks matched on Mac and ESP32-S3.")
         }
         return
     }
@@ -34,7 +34,7 @@ func runUSB(_ args: [String]) async throws {
         let (scene,profile) = try load(args[1],args[2])
         let board = try find(profile.model)
         let receipt = try await board.send(Update(scene:scene,profile:profile,pin:args.count == 4))
-        print("\(receipt.model) · \(receipt.bytes) bytes verificados · CRC \(String(format:"%08x",receipt.crc))")
+        print("\(receipt.model) · \(receipt.bytes) bytes verified · CRC \(String(format:"%08x",receipt.crc))")
         return
     }
     guard args.count >= 2 else { throw InkError.invalid(help) }

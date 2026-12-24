@@ -1,106 +1,106 @@
-# Crear una página con TintaKit
+# Build a page with TintaKit
 
-Después de [preparar el checkout](instalacion.md#mac), añade la carpeta local [Kit](../Kit) como dependencia Swift Package en Xcode y elige el producto `TintaKit`. Requiere Apple Silicon, macOS 15 o iOS 17 y los XCFrameworks generados por `scripts/prepare.sh`.
+After [preparing the checkout](installation.md#mac), add [Kit](../Kit) as a local Swift package in Xcode and select the `TintaKit` product. The package uses the XCFrameworks built by `scripts/prepare.sh`. It targets Apple Silicon Macs on macOS 15 or later and arm64 devices on iOS 17 or later.
 
-## De una idea a un archivo
+## Render a preview
 
 ```swift
 import Foundation
 import TintaKit
 
-func prioridades(en destino: URL) throws -> Update {
-    let pagina = Scene(.focus, title: "Esta mañana", tasks: [
-        "Dibujar la primera idea",
-        "Hacer una pausa",
-        "Revisar la prueba en papel"
+func priorities(at destination: URL) throws -> Update {
+    let page = Scene(.focus, title: "This morning", tasks: [
+        "Sketch the first idea",
+        "Take a break",
+        "Review the paper proof"
     ], minutes: 25)
-    let vista = try pagina.render(for: .mono)
-    try vista.png().write(to: destino, options: .atomic)
-    return try Update(scene: pagina, profile: .mono)
+    let preview = try page.render(for: .mono)
+    try preview.png().write(to: destination, options: .atomic)
+    return try Update(scene: page, profile: .mono)
 }
 ```
 
-`render` incluye el reloj y el estado de las tareas. `Update` prepara la página base para que la placa pueda dibujar esos elementos al pulsar los botones. Una vista previa se puede generar sin hardware.
+`render` draws the timer and current task state for a preview without hardware. `Update` prepares the base layer so the board can draw those elements in response to its buttons.
 
-Para probar una lámina, usa `Scene.artwork(0)` y el perfil `.color`. Dale una frase propia con `body`. Con `pin: true` la página permanece hasta que vuelvas a la colección. Las fotos aceptan datos de imagen en `Scene(.photo, photo: datos, fill: true, dither: true)`. El editor usa [estas mismas escenas](../Kit/Sources/TintaKit/Scene.swift).
+For a print, use `Scene.artwork(0)` and the `.color` profile. Change `body` to supply your own caption. Pass `pin: true` to `Update` to keep the page until you return to the collection. For a photo, use `Scene(.photo, photo: data, fill: true, dither: true)`. The editor uses [the same scenes](../Kit/Sources/TintaKit/Scene.swift).
 
-## Enviar de forma explícita
+## Send a page
 
-El siguiente ejemplo es para macOS y reemplaza la página del NOTE4 elegido. El descubrimiento USB se limita a las placas con [respaldo local verificado](instalacion.md#pantallas).
+This macOS example **replaces the page on the chosen display**. USB discovery only includes boards with a matching [local backup manifest](installation.md#displays).
 
 ```swift
 #if os(macOS)
-func enviar(_ pagina: Update, a placa: USBBoard) async throws -> Frame {
-    let recibo = try await placa.send(pagina)
-    print(recibo.model, recibo.bytes, recibo.crc)
-    return try await placa.snapshot()
+func send(_ page: Update, to display: USBBoard) async throws -> Frame {
+    let receipt = try await display.send(page)
+    print(receipt.model, receipt.bytes, receipt.crc)
+    return try await display.snapshot()
 }
 
-let pantallas = USBBoard.connected()
+let displays = USBBoard.connected()
 #endif
 ```
 
-Muestra las placas de `pantallas` y deja elegir el destino antes de llamar a `enviar`. El kit comprueba el modelo, recibe el CRC32 de la base y lee la página completa. En Foco aplica a la base el estado que devuelve la placa antes de comparar. Una pulsación o el reloj pueden cambiar esa segunda imagen. Usa `status()` para consultar el estado sin enviar otra página.
+Present `displays` and let the user choose before calling `send`. The kit checks the model, receives the base CRC32 and reads back the complete frame. In Focus, it draws the state returned by the board on the base layer before comparing. A button press or timer tick can change that second image. Use `status()` to inspect the device without sending a new page.
 
-En macOS y iOS puedes conservar una instancia de [NearbyPrinter](../Kit/Sources/TintaKit/NearbyPrinter.swift) en el hilo principal. Añade `NSBluetoothAlwaysUsageDescription` a la app. Inicia `search(pagina)` con una acción del usuario, muestra `choices` y llama a `choose(_:)` con su selección. El sistema pide el código al emparejar. Observa `phase`, `fraction` y `receipt`. Un progreso de 100 % indica que llegaron los datos. Espera `.finished` para anunciar que terminó el refresco. `cancel()` cierra la sesión local. Si el refresco ya comenzó, puede terminar en la placa.
+On macOS and iOS, keep a [NearbyPrinter](../Kit/Sources/TintaKit/NearbyPrinter.swift) on the main actor. Add `NSBluetoothAlwaysUsageDescription` to the app. Start `search(page)` from a user action, present `choices` and call `choose(_:)` with the selected display. The operating system requests the code during pairing. Observe `phase`, `fraction` and `receipt`. A progress value of 100% means the bytes arrived. Wait for `.finished` before telling the user the screen has refreshed. Calling `cancel()` ends the local session. A refresh already in progress can finish on the board.
 
-## Píxeles y paneles nuevos
+## Pixels and new displays
 
-[Core](../Core/pixels.blood) recorre cada fila de izquierda a derecha, desde la esquina superior izquierda. El primer píxel ocupa los bits altos del primer byte. Cada fila empieza en un byte nuevo y mide `(ancho × bits + 7) / 8` bytes con división entera.
+[Core](../Core/pixels.blood) scans each row from left to right, starting at the top left. The first pixel occupies the high bits of the first byte. Rows start on byte boundaries and take `(width × bits + 7) / 8` bytes using integer division.
 
-| Perfil | Bits | Códigos en orden | Bytes a 400 × 300 |
+| Profile | Bits | Ink codes in order | Bytes at 400 × 300 |
 | --- | ---: | --- | ---: |
-| `.mono` | 1 | negro, blanco | 15 000 |
-| `.color` | 2 | negro, blanco, amarillo, rojo | 30 000 |
-| `.gray` | 4 | negro a blanco en 16 pasos | 60 000 |
+| `.mono` | 1 | Black, white | 15,000 |
+| `.color` | 2 | Black, white, yellow, red | 30,000 |
+| `.gray` | 4 | Black through white in 16 steps | 60,000 |
 
-Puedes usar otro tamaño sin tocar el compilador.
+For a different frame size, define its geometry and palette.
 
 ```swift
-func miniatura(_ rgba: [UInt8]) throws -> Frame {
+func thumbnail(_ rgba: [UInt8]) throws -> Frame {
     let panel = try Panel(width: 296, height: 128, bits: 2,
                           palette: [0,0,0, 255,255,255, 255,255,0, 255,0,0])
     return try Frame(panel: panel, rgba: rgba, dither: true)
 }
 ```
 
-Pasa cuatro bytes RGBA por píxel y una terna RGB por código de tinta. `Frame.damage(from:)` localiza el rectángulo que cambió. Para conectar un tercer modelo debes añadir su perfil, adaptar las dimensiones y la validación de [Engine](../Engine), y proporcionar un controlador de [panel](../Firmware/main) con los pines, la secuencia de encendido y las formas de onda de esa placa. El protocolo actual asume 400 × 300. Las direcciones de flash de la guía solo corresponden a los dos modelos probados.
+Supply four RGBA bytes per pixel and an RGB triple for each ink code. `Frame.damage(from:)` finds the changed rectangle. The current wire protocol assumes 400 × 300. To support a third board, add its profile, adapt the dimensions and validation in [Engine](../Engine), and implement a [panel driver](../Firmware/main) with the correct pins, power sequence and waveforms. The documented flash offsets apply only to the two tested models.
 
-## Protocolo Tinta v1
+## Tinta v1 wire format
 
-La [cabecera](../Kit/Sources/TintaKit/Transfer.swift) de 16 bytes precede a la imagen sin comprimir. El mismo [validador Blood](../Engine/packet.blood) se ejecuta en Apple y en las dos placas.
+A [16-byte header](../Kit/Sources/TintaKit/Transfer.swift) precedes the uncompressed image. The same [Blood validator](../Engine/packet.blood) runs on Apple devices and both boards.
 
-| Bytes | Contenido |
+| Bytes | Meaning |
 | --- | --- |
-| 0–2 | `54 49 01` en hexadecimal |
-| 3 | 0 para imagen, 1 para foco interactivo |
-| 4 | 1 o 4 para NOTE4, 2 para NOTE4C |
-| 5 | 1 a 90 minutos para foco de 1 bit, 0 para imagen |
-| 6 | 1 fija la imagen en NOTE4C, 0 permite la siguiente edición |
-| 7 | Reservado en 0 |
-| 8–11 | Segundos Unix más el desplazamiento local en ese instante, UInt32 little-endian. Desde 2024 hasta antes de 2100 |
-| 12–15 | CRC32 de los bytes de la página base, UInt32 little-endian |
+| 0–2 | `54 49 01` in hexadecimal |
+| 3 | 0 for an image, 1 for interactive focus |
+| 4 | 1 or 4 for NOTE4, 2 for NOTE4C |
+| 5 | 1–90 minutes for 1-bit focus, 0 for an image |
+| 6 | 1 pins a NOTE4C image, 0 permits the next edition. Always 0 on NOTE4. |
+| 7 | Reserved, must be 0 |
+| 8–11 | Unix timestamp plus the local offset at that instant, little-endian UInt32, from 2024 up to but excluding 2100 |
+| 12–15 | CRC32 of the base page bytes, little-endian UInt32 |
 
-El reloj conserva la hora de pared. Vuelve a sincronizarlo si viajas o cambia el horario de verano. La suma comprueba la integridad de la transferencia. La identidad del interlocutor Bluetooth se gestiona durante el emparejamiento.
+The clock keeps local wall time. Sync again after travel or daylight saving changes. The checksum detects transfer errors. Bluetooth pairing establishes the peer identity.
 
 ### USB
 
-En [el puerto serie](../Firmware/main/wire.c) a 115200, cada comando termina en LF. Una sesión de envío sigue esta secuencia.
+Each [serial command](../Firmware/main/wire.c) at 115200 baud ends in LF.
 
-1. Consulta `TINTA?` y verifica el modelo.
-2. Escribe `TINTA SEND`, LF y los 16 bytes de cabecera.
-3. Espera `READY` antes de escribir la imagen binaria completa.
-4. Verifica `SHOWN` seguido de un espacio y el CRC32 de la base en ocho dígitos hexadecimales.
-5. Con `TINTA READ` se obtiene `FRAME bits tamaño crc`, LF y exactamente ese número de bytes de la imagen visible. Comprueba el CRC32 de esa lectura.
+1. Send `TINTA?` and check the model.
+2. Write `TINTA SEND`, LF and the 16 header bytes.
+3. Wait for `READY` before writing the full binary page.
+4. Check for `SHOWN`, a space and the base CRC32 as eight hexadecimal digits.
+5. Send `TINTA READ` to receive `FRAME bits size crc`, LF and exactly that many bytes from the visible frame. Check their CRC32.
 
-`TINTA TEST semilla` calcula una prueba en memoria sin repintar. `TINTA CLOCK segundos` ajusta el reloj. `TINTA KEY acción` reproduce las [pulsaciones disponibles](../Kit/Sources/TintaKit/Device.swift). Mientras Bluetooth esté activo, cierra la sesión con el botón central antes de enviar por USB.
+`TINTA TEST seed` runs an in-memory comparison without refreshing the panel. `TINTA CLOCK seconds` sets the clock. `TINTA KEY action` simulates one of the [supported buttons](../Kit/Sources/TintaKit/Device.swift). If Bluetooth is active, close the session with the center button before sending over USB.
 
 ### Bluetooth LE
 
-Los servicios de NOTE4 y NOTE4C terminan en `31` y `32`, respectivamente. La característica compartida termina en `33`. Los identificadores completos están en [RadioTransfer](../Kit/Sources/TintaKit/RadioTransfer.swift).
+The NOTE4 and NOTE4C service identifiers end in `31` and `32` respectively. The shared characteristic ends in `33`. See [RadioTransfer](../Kit/Sources/TintaKit/RadioTransfer.swift) for the full identifiers.
 
-1. Activa la radio en la placa y conecta al servicio del modelo elegido. Lee ocho bytes de estado. Los primeros cuatro son versión 1, modelo 1 o 2, fase y un cero reservado. Los cuatro restantes contienen el CRC32 little-endian al finalizar.
-2. Con fase 0, escribe la cabecera de una sola vez. Espera la confirmación de cada escritura antes de continuar con bloques de hasta 240 bytes, respetando el máximo negociado.
-3. Después del último bloque, la fase 2 indica que el panel sigue trabajando. La fase 3 confirma la página con su CRC32. La fase 4 indica un fallo. La [prueba de hardware](pruebas.md) incluye una lectura independiente por USB.
+1. Start Bluetooth on the display and connect to its model-specific service. Read eight status bytes. The first four are version 1, model 1 or 2, phase and a reserved zero. The final four contain the little-endian CRC32 on completion.
+2. In phase 0, write the header in a single operation. Wait for acknowledgment of each write before sending the next chunk, up to 240 bytes or the negotiated limit, whichever is smaller.
+3. After the final chunk, phase 2 indicates that the panel is refreshing. Phase 3 confirms the page with its CRC32. Phase 4 indicates failure. The [hardware tests](hardware.md) also compare an independent USB readback.
 
-El adaptador [TintaZectrix](../Kit/Sources/TintaZectrix) queda separado para explorar el SDK de fábrica. El firmware Tinta usa USB y Bluetooth LE.
+The optional [TintaZectrix adapter](../Kit/Sources/TintaZectrix) uses the factory SDK. Tinta firmware communicates over USB and Bluetooth LE.

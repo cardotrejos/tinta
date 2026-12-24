@@ -7,7 +7,7 @@ app="$root/build/Apple/Build/Products/Debug/Tinta.app"
 binary="$app/Contents/MacOS/Tinta"
 case "$mode" in
   run|--debug|debug|--logs|logs|--telemetry|telemetry|--verify|verify) ;;
-  *) echo "Uso: $0 [run|--debug|--logs|--telemetry|--verify]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [run|--debug|--logs|--telemetry|--verify]" >&2; exit 2 ;;
 esac
 # Limit shutdown to a build from this checkout.
 if [[ -e "$binary" ]]; then
@@ -29,9 +29,9 @@ case "$mode" in
     sleep 1
     for pid in $(pgrep -x Tinta || true); do
       if [[ "$(ps -p "$pid" -o comm=)" == "$binary" ]]; then
-        echo "Tinta se está ejecutando."
+        echo "Tinta is running."
         exit 0
       fi
     done
-    echo "No se pudo confirmar el arranque de $app." >&2; exit 1 ;;
+    echo "Could not confirm that $app started." >&2; exit 1 ;;
 esac

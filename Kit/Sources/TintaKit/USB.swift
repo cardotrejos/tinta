@@ -21,7 +21,8 @@ public struct USBBoard: Identifiable, Sendable, Equatable {
               let folders = try? files.contentsOfDirectory(at: support.appending(path: "Tinta"),
                   includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) else { return [:] }
         var result = [String:String]()
-        for folder in folders where folder.lastPathComponent.hasPrefix("Respaldo-") {
+        // Accept the original Spanish backup prefix for existing installations.
+        for folder in folders where ["Backup-", "Respaldo-"].contains(where: folder.lastPathComponent.hasPrefix) {
             for model in ["note4", "note4c"] {
                 guard let data = try? Data(contentsOf: folder.appending(path: "\(model)/manifest.json")),
                       let manifest = try? JSONDecoder().decode(Manifest.self, from: data),
@@ -62,7 +63,7 @@ public struct USBBoard: Identifiable, Sendable, Equatable {
         try await withCheckedThrowingContinuation { continuation in
             Self.io.async {
                 continuation.resume(with: Result {
-                    guard Self.connected().contains(self) else { throw InkError.invalid("Vuelve a conectar \(model).") }
+                    guard Self.connected().contains(self) else { throw InkError.invalid("Reconnect \(model).") }
                     let link = try SerialPort(path: port)
                     defer { link.close() }
                     let status = try link.status(for: model)
@@ -97,7 +98,7 @@ public struct USBBoard: Identifiable, Sendable, Equatable {
     public func verify(seeds: [UInt32]) async throws -> Int {
         try await perform { link, status in
             guard status.fields["engine"] == "blood" else {
-                throw InkError.invalid("Instala la versión de Tinta con el motor Blood.")
+                throw InkError.invalid("Install Tinta firmware with the Blood engine.")
             }
             for seed in seeds {
                 var pixels = [UInt8](repeating: 255, count: 15000)
@@ -106,7 +107,7 @@ public struct USBBoard: Identifiable, Sendable, Equatable {
                 let expected = String(format: "SAMPLE %08x %08x %u", state, Update.crc(Data(pixels)), plate)
                 let actual = try link.call("TINTA TEST \(seed)")
                 guard state != UInt32.max, actual == expected else {
-                    throw InkError.invalid("Diferencia en \(model) para \(seed). Mac \(expected), placa \(actual).")
+                    throw InkError.invalid("Mismatch on \(model) for seed \(seed). Mac \(expected), display \(actual).")
                 }
             }
             return seeds.count
@@ -114,25 +115,25 @@ public struct USBBoard: Identifiable, Sendable, Equatable {
     }
 
     public func send(_ update: Update) async throws -> PageReceipt {
-        guard model == update.profile.model else { throw InkError.invalid("Modelo de destino incorrecto.") }
+        guard model == update.profile.model else { throw InkError.invalid("Wrong display model.") }
         return try await perform { link, status in
-            guard status.fields["ble"] != "1" else { throw InkError.invalid("Cierra Bluetooth con el botón central.") }
+            guard status.fields["ble"] != "1" else { throw InkError.invalid("Press the center button to close Bluetooth.") }
             try link.write(Data("TINTA SEND\n".utf8) + update.header)
-            guard try link.response() == "READY" else { throw InkError.invalid("Cabecera rechazada.") }
+            guard try link.response() == "READY" else { throw InkError.invalid("Header rejected.") }
             try link.write(update.payload)
             let receipt = try link.response()
             guard receipt == String(format: "SHOWN %08x",update.checksum) else {
-                throw InkError.invalid("El dispositivo no confirmó la página.")
+                throw InkError.invalid("The display did not confirm the page.")
             }
             let raw = try Frame(panel: update.profile.panel, packed: Array(update.payload))
             // A clock tick or physical button can change the page during readback.
             for _ in 0..<2 {
                 let after = try link.status(for: model)
-                guard after.healthy else { throw InkError.invalid("Revisa la pantalla o la memoria de \(model).") }
+                guard after.healthy else { throw InkError.invalid("Check the panel or storage on \(model).") }
                 let expected: Frame
                 if update.header[3] == 1 {
                     guard after.mode == "focus", after.baseCRC == update.checksum, let focus = after.focus else {
-                        throw InkError.invalid("El dispositivo no activó el foco.")
+                        throw InkError.invalid("The display did not enter focus mode.")
                     }
                     expected = try focus.overlay(raw)
                 } else { expected = raw }
@@ -141,7 +142,7 @@ public struct USBBoard: Identifiable, Sendable, Equatable {
                                        clockValid: after.clockValid, status: after)
                 }
             }
-            throw InkError.invalid("La página leída por USB difiere de la vista previa.")
+            throw InkError.invalid("The USB readback differs from the preview.")
         }
     }
 }
@@ -154,10 +155,10 @@ private final class SerialPort {
 
     init(path: String) throws {
         fd = Darwin.open(path, O_NOCTTY | O_RDWR | O_NONBLOCK)
-        guard fd >= 0 else { throw InkError.invalid("El puerto USB no está disponible.") }
+        guard fd >= 0 else { throw InkError.invalid("USB port unavailable.") }
         guard tcgetattr(fd,&original) == 0, ioctl(fd,TIOCEXCL) == 0 else {
             Darwin.close(fd)
-            throw InkError.invalid("El puerto está ocupado.")
+            throw InkError.invalid("The USB port is busy.")
         }
         var raw = original
         cfmakeraw(&raw)
@@ -165,7 +166,7 @@ private final class SerialPort {
         raw.c_cflag |= tcflag_t(CLOCAL | CREAD)
         guard cfsetspeed(&raw,speed_t(B115200)) == 0, tcsetattr(fd,TCSANOW,&raw) == 0 else {
             Darwin.close(fd)
-            throw InkError.invalid("No se pudo configurar USB.")
+            throw InkError.invalid("Could not configure USB.")
         }
         usleep(250_000)
         tcflush(fd,TCIFLUSH)
@@ -181,11 +182,11 @@ private final class SerialPort {
         var p = pollfd(fd: fd, events: Int16(event), revents: 0)
         while true {
             let now = DispatchTime.now().uptimeNanoseconds
-            guard now < end else { throw InkError.invalid("El dispositivo tardó demasiado en responder.") }
+            guard now < end else { throw InkError.invalid("The display took too long to respond.") }
             let result = poll(&p,1,Int32((end - now) / 1_000_000) + 1)
             if result == -1 && errno == EINTR { continue }
-            guard result > 0 else { throw InkError.invalid("Sin respuesta por USB. Revisa la conexión y el firmware.") }
-            guard p.revents & Int16(event) != 0 else { throw InkError.invalid("Dispositivo desconectado.") }
+            guard result > 0 else { throw InkError.invalid("No USB response. Check the cable and firmware.") }
+            guard p.revents & Int16(event) != 0 else { throw InkError.invalid("Display disconnected.") }
             return
         }
     }
@@ -199,7 +200,7 @@ private final class SerialPort {
                 try wait(POLLOUT,until:end)
                 let n = Darwin.write(fd, base.advanced(by:i), data.count - i)
                 if n < 0 && (errno == EINTR || errno == EAGAIN) { continue }
-                guard n > 0 else { throw InkError.invalid("Falló la escritura por USB.") }
+                guard n > 0 else { throw InkError.invalid("USB write failed.") }
                 i += n
             }
         }
@@ -211,7 +212,7 @@ private final class SerialPort {
             try wait(POLLIN,until:end)
             let n = Darwin.read(fd, &block, block.count)
             if n < 0 && (errno == EINTR || errno == EAGAIN) { continue }
-            guard n > 0 else { throw InkError.invalid("Falló la lectura por USB.") }
+            guard n > 0 else { throw InkError.invalid("USB read failed.") }
             buffer.append(contentsOf:block.prefix(n))
             return
         }
@@ -224,10 +225,10 @@ private final class SerialPort {
             if let index = buffer.prefix(1024).firstIndex(of: 10) {
                 let line = String(decoding:buffer[..<index],as:UTF8.self).trimmingCharacters(in:.whitespacesAndNewlines)
                 buffer.removeSubrange(...index)
-                if line.hasPrefix("ERR ") { throw InkError.invalid("Tinta rechazó el comando (\(line.dropFirst(4))).") }
+                if line.hasPrefix("ERR ") { throw InkError.invalid("Tinta rejected the command (\(line.dropFirst(4))).") }
                 return line
             }
-            guard buffer.count < 1024 else { throw InkError.invalid("Respuesta USB demasiado larga.") }
+            guard buffer.count < 1024 else { throw InkError.invalid("USB response too long.") }
             try receive(until:end)
         }
     }
@@ -239,7 +240,7 @@ private final class SerialPort {
 
     func status(for model: String, command: String = "TINTA?") throws -> BoardStatus {
         let s = try BoardStatus(call(command))
-        guard s.model == model else { throw InkError.invalid("El modelo conectado no coincide con el respaldo.") }
+        guard s.model == model else { throw InkError.invalid("The connected model does not match the backup.") }
         return s
     }
 
@@ -248,12 +249,12 @@ private final class SerialPort {
         guard row.count == 4, row[0] == "FRAME", let bits = UInt8(row[1]),
               let profile = Profile.allCases.first(where: { $0.model == model && $0.panel.bits == bits }),
               let size = Int(row[2]), size == profile.panel.byteCount, let crc = UInt32(row[3],radix:16)
-        else { throw InkError.invalid("Formato de lectura desconocido.") }
+        else { throw InkError.invalid("Unknown readback format.") }
         let end = DispatchTime.now().uptimeNanoseconds + 12 * Self.second
         while buffer.count < size { try receive(until:end) }
         let data = Data(buffer.prefix(size))
         buffer.removeFirst(size)
-        guard Update.crc(data) == crc else { throw InkError.invalid("El contenido llegó incompleto.") }
+        guard Update.crc(data) == crc else { throw InkError.invalid("Incomplete frame data.") }
         return try Frame(panel: profile.panel, packed: Array(data))
     }
 }

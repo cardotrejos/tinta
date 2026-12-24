@@ -16,7 +16,7 @@ final class WorkspaceTests: XCTestCase {
             if ready() { return }
             try await Task.sleep(for: .milliseconds(50))
         }
-        throw InkError.invalid("Tiempo agotado en \(operation).")
+        throw InkError.invalid("Timed out waiting for \(operation).")
     }
 
     // Average original image and actual Metal area in the same color space.
@@ -72,49 +72,49 @@ final class WorkspaceTests: XCTestCase {
 
     func testDesktop() async throws {
         let app = TintaApp.workspace
-        try await wait("ventana") { NSApp.windows.contains { $0.isVisible && $0.frame.width >= 950 } }
+        try await wait("window") { NSApp.windows.contains { $0.isVisible && $0.frame.width >= 950 } }
         app.select(.almanac)
         app.choosePrint(0)
-        try await snapshot("Almanaque")
-        app.printPage.body = "Esta frase se conserva."
+        try await snapshot("Almanac")
+        app.printPage.body = "Keep this caption."
         app.choosePrint(1)
         app.choosePrint(0)
-        XCTAssertEqual(app.printPage.body, "Esta frase se conserva.")
+        XCTAssertEqual(app.printPage.body, "Keep this caption.")
         app.restorePhrase()
         app.choosePrint(1)
-        try await snapshot("Lamina")
+        try await snapshot("Print")
         app.select(.focus)
-        try await snapshot("Foco")
+        try await snapshot("Focus")
         for value in [15, 45, 26] {
             app.focus.minutes = value
-            try await snapshot("Minutos-\(value)")
+            try await snapshot("Minutes-\(value)")
             XCTAssertEqual(app.timer.minutes, value)
         }
         app.focus.minutes = 25
-        try await wait("duración inicial") { app.canSend }
+        try await wait("initial duration") { app.canSend }
         app.check(0)
         XCTAssertEqual(app.timer.selected, 1)
         XCTAssertEqual(app.timer.checked, 1)
         app.preview(.play)
         XCTAssertTrue(app.timer.isRunning)
-        try await snapshot("Prueba")
+        try await snapshot("Preview")
         app.preview(.play)
-        app.focus.tasks[0] = "Otra prioridad"
-        try await wait("nueva prioridad") { app.canSend }
+        app.focus.tasks[0] = "Another priority"
+        try await wait("new priority") { app.canSend }
         XCTAssertEqual(app.timer, Focus(minutes: app.focus.minutes))
         app.focus = .focus
-        try await wait("restaurar prioridades") { app.canSend }
+        try await wait("restore priorities") { app.canSend }
         app.select(.note)
-        try await snapshot("Nota")
+        try await snapshot("Note")
         app.note.body = String(repeating: "x", count: 400)
-        try await wait("validación de texto") { app.previewError != nil }
+        try await wait("text validation") { app.previewError != nil }
         XCTAssertFalse(app.canSend)
         app.note = .note
-        try await wait("recuperación del borrador") { app.canSend }
+        try await wait("draft recovery") { app.canSend }
         let frame = try XCTUnwrap(app.frame)
         app.select(.photo)
         app.photo.photo = try frame.png()
-        try await snapshot("Foto")
+        try await snapshot("Photo")
         XCTAssertEqual(app.displayedProfile, .gray)
         app.select(.almanac)
     }
@@ -122,11 +122,11 @@ final class WorkspaceTests: XCTestCase {
     func testDeviceReadback() async throws {
         let app = TintaApp.workspace
         app.devices.discover()
-        guard !app.devices.counts.isEmpty else { throw XCTSkip("Sin pantallas respaldadas.") }
+        guard !app.devices.counts.isEmpty else { throw XCTSkip("No displays with a local backup.") }
         for profile in [Profile.color, .mono] where app.devices.usable(profile.model) {
             app.select(profile == .color ? .almanac : .focus)
             app.chooseProfile(profile)
-            try await wait("borrador") { app.canSend }
+            try await wait("draft") { app.canSend }
             app.inspectUSB()
             try await wait("lectura", seconds: 60) { !app.busy }
             XCTAssertNil(app.problem)

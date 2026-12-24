@@ -1,172 +1,161 @@
 ---
 name: Tinta
-description: Editor nativo de páginas de tinta electrónica para NOTE4 y NOTE4C.
+description: Native e-paper editor for NOTE4 and NOTE4C.
 colors:
   tinta-action: "rgb(70% 12.5% 8%)"
-  acento-claro: "rgb(73% 15% 10%)"
-  acento-oscuro: "rgb(100% 44% 37%)"
-  marco: "rgb(97.2% 97.2% 97.2%)"
-  papel: "#FFFFFF"
-  negro: "#000000"
-  amarillo-impreso: "#FFFF00"
-  rojo-impreso: "#FF0000"
+  accent-light: "rgb(73% 15% 10%)"
+  accent-dark: "rgb(100% 44% 37%)"
+  frame: "rgb(97.2% 97.2% 97.2%)"
+  paper: "#FFFFFF"
+  black: "#000000"
+  print-yellow: "#FFFF00"
+  print-red: "#FF0000"
 typography:
-  titulo-foco:
+  focus-heading:
     fontFamily: "Helvetica Neue"
     fontSize: "26px"
     fontWeight: 700
-  prioridad:
+  priority:
     fontFamily: "Helvetica Neue"
     fontSize: "20px"
     fontWeight: 500
-  ficha-lamina:
+  print-label:
     fontFamily: "Menlo"
     fontSize: "13px"
     fontWeight: 700
-  frase-lamina:
+  print-caption:
     fontFamily: "Georgia"
     fontSize: "26px"
     fontWeight: 700
-  titulo-nota:
+  note-title:
     fontFamily: "Helvetica Neue"
     fontSize: "31px"
     fontWeight: 700
-  mensaje-nota:
+  note-message:
     fontFamily: "Georgia"
     fontSize: "40px"
     fontWeight: 700
 rounded:
-  miniatura: "3pt"
-  seleccion: "5pt"
-  marco: "12pt"
+  thumbnail: "3pt"
+  selection: "5pt"
+  frame: "12pt"
 spacing:
-  borde-miniatura: "3pt"
-  etiqueta: "8pt"
-  miniaturas: "10pt"
-  marco: "12pt"
-  margen-movil: "20pt"
-  herramientas: "21pt"
-  columnas: "30pt"
+  thumbnail-inset: "3pt"
+  label: "8pt"
+  thumbnails: "10pt"
+  frame: "12pt"
+  mobile-margin: "20pt"
+  tools: "21pt"
+  columns: "30pt"
 components:
-  marco:
-    backgroundColor: "{colors.marco}"
-    rounded: "{rounded.marco}"
-    padding: "{spacing.marco}"
-  pagina:
-    backgroundColor: "{colors.papel}"
-    textColor: "{colors.negro}"
+  frame:
+    backgroundColor: "{colors.frame}"
+    rounded: "{rounded.frame}"
+    padding: "{spacing.frame}"
+  page:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.black}"
     width: "400px"
     height: "300px"
-  prioridad-activa:
-    backgroundColor: "{colors.negro}"
-    textColor: "{colors.papel}"
-    typography: "{typography.prioridad}"
-  ficha-lamina:
-    typography: "{typography.ficha-lamina}"
-    textColor: "{colors.negro}"
-  frase-lamina:
-    typography: "{typography.frase-lamina}"
-    textColor: "{colors.negro}"
-  miniatura:
+  active-priority:
+    backgroundColor: "{colors.black}"
+    textColor: "{colors.paper}"
+    typography: "{typography.priority}"
+  print-label:
+    typography: "{typography.print-label}"
+    textColor: "{colors.black}"
+  print-caption:
+    typography: "{typography.print-caption}"
+    textColor: "{colors.black}"
+  thumbnail:
     width: "88pt"
     height: "66pt"
-    rounded: "{rounded.miniatura}"
-  miniatura-seleccionada:
-    rounded: "{rounded.seleccion}"
-    padding: "{spacing.borde-miniatura}"
-  duracion-elegida:
+    rounded: "{rounded.thumbnail}"
+  selected-thumbnail:
+    rounded: "{rounded.selection}"
+    padding: "{spacing.thumbnail-inset}"
+  selected-duration:
     backgroundColor: "{colors.tinta-action}"
-    textColor: "{colors.papel}"
-  boton-principal:
+    textColor: "{colors.paper}"
+  primary-button:
     backgroundColor: "{colors.tinta-action}"
-    textColor: "{colors.papel}"
+    textColor: "{colors.paper}"
 ---
-# Design System: Tinta
+# Tinta design system
 
 ## Overview
 
-**Creative North Star: "La página de tinta"**
+**The paper comes first.** The page stays in the center of the workspace. A pale frame reveals its edges in a dark Mac window and on a white phone screen. SwiftUI keeps the destination, tools and transfer status outside the image.
 
-La página ocupa el centro del espacio de trabajo. El marco claro permite reconocer sus límites tanto en una ventana oscura del Mac como en el fondo blanco del teléfono. SwiftUI coloca el destino, las herramientas y el estado de envío fuera de la imagen.
+Focus inverts one row to make a priority easy to find from across a desk. Almanac pairs a four-ink illustration with a title, edition number and caption. Switching from an editor preview to a USB readback keeps the page in place while its label and controls change.
 
-Foco destaca una prioridad al invertir los colores de su fila. En Almanaque, una ilustración de cuatro tintas comparte el papel con el nombre de la obra, el número de lámina y una frase. Al pasar del borrador a una lectura USB, la página conserva su lugar y cambian la etiqueta y los controles.
-
-**Key Characteristics:**
-
-- Página de 400 × 300 píxeles con proporción 4:3.
-- Controles nativos con símbolos y etiquetas en español.
-- Rojo de acción en los controles y cuatro tintas en el NOTE4C.
-- Origen de la imagen y destino visibles junto a la página.
+- The page is 400 × 300 pixels with a 4:3 aspect ratio.
+- Controls use native symbols and plain English.
+- The action color belongs to the interface. The NOTE4C has four inks of its own.
+- A source label and destination identify the image beside the page.
 
 ## Colors
 
 ### Primary
 
-El **rojo de acción** (`tintaAction`) lleva texto blanco en el botón principal y en la duración elegida. Los botones de texto y los enlaces usan el acento de la apariencia actual, más luminoso en modo oscuro. [TintaApp.swift](Studio/App/TintaApp.swift) define los tres valores.
+Dark action red (`tintaAction`) carries white text on the main button and selected duration. Text buttons and links use the current appearance’s accent, which is lighter in dark mode. [TintaApp.swift](Studio/App/TintaApp.swift) defines all three values.
 
 ### Neutral
 
-El papel permanece blanco y el marco es ligeramente más oscuro. El texto de ayuda y los datos del equipo usan el color principal del sistema al 76 % de opacidad. En el Mac, el fondo central añade el color secundario al 7,8 % sobre el fondo de ventana.
+The page stays white against a slightly darker frame. Help text and device information use the primary system color at 76% opacity. On the Mac, the canvas adds the secondary color at 7.8% opacity over the window background.
 
-### Tintas del panel
+### Panel inks
 
-[Panel](Kit/Sources/TintaKit/Pixels.swift) define los valores RGB y su orden. El NOTE4 admite blanco y negro a 1 bit o 16 grises a 4 bits, con pasos de 17 por canal. Foco usa 1 bit. El NOTE4C codifica negro, blanco, amarillo y rojo, en ese orden, a 2 bits. Los colores del panel se mantienen al cambiar la apariencia de la app.
+[Panel](Kit/Sources/TintaKit/Pixels.swift) defines the RGB values and order. The NOTE4 supports black and white at 1 bit and 16 shades of gray at 4 bits, spaced 17 levels apart per channel. Focus uses 1 bit. The NOTE4C encodes black, white, yellow and red in that order at 2 bits. Switching app appearance leaves the palette intact.
 
 ## Typography
 
-**Interfaz.** SwiftUI adapta el tamaño a la plataforma y a las preferencias de lectura. Los grupos usan `.headline`, el nombre de la lámina usa `.title3` seminegrita y las ayudas usan `.callout`. El contador, las duraciones y el número de edición usan cifras de ancho fijo.
+SwiftUI adapts interface text to each platform and the reader’s preferred text size. Group headings use `.headline`, the print name uses semibold `.title3` and hints use `.callout`. Timers, durations and edition numbers use monospaced digits.
 
-**Papel.** Los tamaños de la tabla de estilos son los máximos en píxeles del lienzo. [Scene.swift](Kit/Sources/TintaKit/Scene.swift) y [Almanac.swift](Kit/Sources/TintaKit/Almanac.swift) ajustan el texto en pasos de un píxel. En los párrafos, la distancia entre líneas de base equivale al tamaño elegido más 4 px.
+The style table gives maximum sizes in canvas pixels. [Scene.swift](Kit/Sources/TintaKit/Scene.swift) and [Almanac.swift](Kit/Sources/TintaKit/Almanac.swift) shrink text in one-pixel steps. Paragraph baselines are the chosen type size plus four pixels apart. The two-line layout balances measured glyph widths and avoids leaving a single word on the last line when another break fits.
 
-| Página | Elemento | Familia y peso | Intervalo |
+| Page | Element | Family and weight | Size |
 | --- | --- | --- | --- |
-| Foco | Encabezado y prioridades | Helvetica Neue Bold y Medium | 18–26 px y 14–20 px |
-| Almanaque | Nombre en mayúsculas y número | Menlo Bold | 10–13 px y 13 px fijo |
-| Almanaque | Frase | Georgia Bold | 16–26 px |
-| Nota | Título y mensaje | Helvetica Neue Bold y Georgia Bold | 16–31 px y 18–40 px |
+| Focus | Heading and priorities | Helvetica Neue Bold and Medium | 18–26 px and 14–20 px |
+| Almanac | Uppercase title and number | Menlo Bold | 10–13 px and fixed 13 px |
+| Almanac | Caption | Georgia Bold | 16–26 px |
+| Note | Title and message | Helvetica Neue Bold and Georgia Bold | 16–31 px and 18–40 px |
 
 ## Layout
 
-Las medidas de la interfaz se expresan en puntos y las de la página en píxeles. [PaperSurface](Studio/Preview/PaperSurface.swift) dibuja una sola textura con ZeroKit y Metal y escala las zonas de interacción junto con la página.
+Interface dimensions use points. Print dimensions use pixels. [PaperSurface](Studio/Preview/PaperSurface.swift) draws a single texture through ZeroKit and Metal and scales hit regions with the page.
 
-- **Mac.** [Desktop](Studio/Workspace/Desktop.swift) sitúa la navegación a la izquierda (175–244 pt, ideal de 197 pt), la página en el centro (hasta 660 pt con marco) y el inspector a la derecha (307 pt). El inspector mantiene el estado y la acción al pie mientras se desplazan las herramientas.
-- **iPhone y iPad.** [Mobile](Studio/Workspace/Mobile.swift) apila la página, su etiqueta, las acciones y el editor en una columna de hasta 650 pt con márgenes laterales de 20 pt. Si el ancho alcanza 860 pt, es al menos igual a la altura y el texto está fuera de los tamaños de accesibilidad, aparecen dos columnas separadas por 30 pt. El editor ocupa el 40 % del ancho hasta un máximo de 355 pt.
-- **Almanaque.** La ilustración ocupa los primeros 183 px. Una línea negra de 2 px separa el dibujo de la ficha. La frase se centra verticalmente en un espacio de 368 × 82 px.
+- **Mac** — [Desktop](Studio/Workspace/Desktop.swift) places navigation on the left (175–244 pt, ideally 197 pt), the framed page in the center (up to 660 pt) and a 307 pt inspector on the right. The inspector keeps the status and main button visible as the tools scroll.
+- **iPhone and iPad** — [Mobile](Studio/Workspace/Mobile.swift) stacks the page, source label, actions and editor in a column up to 650 pt wide with 20 pt side margins. At 860 pt or wider, with width at least equal to height and a non-accessibility text size, the view uses two columns with a 30 pt gap. The editor takes 40% of the width up to 355 pt.
+- **Almanac** — The illustration fills the top 183 px. A 2 px black rule separates the image from its label. The caption is vertically centered in a 368 × 82 px area.
 
-## Elevation & Depth
+## Elevation and depth
 
-[PrintBench](Studio/Preview/PrintBench.swift) separa el marco del fondo con una sombra negra al 12 %, radio de 12 pt y desplazamiento vertical de 7 pt. La textura queda plana. Al entrar o salir de la lectura USB, el cambio se anima con `easeOut` durante 0,18 s. Reducir movimiento desactiva esa animación.
+[PrintBench](Studio/Preview/PrintBench.swift) separates the frame from the background with a 12% black shadow, a radius of 12 pt and a vertical offset of 7 pt. The texture stays flat. Entering or leaving a USB readback uses a 0.18-second `easeOut` transition. Reduce Motion disables it.
 
 ## Shapes
 
-La página tiene esquinas rectas y un borde interior negro de 0,6 pt al 12 %. El marco deja 12 pt alrededor de la imagen y redondea sus esquinas con una curva continua de 12 pt. Los campos de texto usan el borde redondeado de SwiftUI. Las duraciones rápidas usan cápsulas.
+The page has square corners and a 0.6 pt inner black border at 12% opacity. The frame surrounds it with 12 pt of padding and continuous 12 pt corners. Text fields use SwiftUI’s rounded border. Quick duration choices use capsules.
 
 ## Components
 
-**Navegación.** Foco, Almanaque, Nota y Foto conservan el mismo orden en las pestañas de iOS y en la barra lateral del Mac. En el Mac, «Cada día» agrupa los dos primeros y «Crear» reúne los otros dos. El estado de los equipos conectados queda al pie de la barra lateral.
+**Navigation.** Focus, Almanac, Note and Photo appear in the same order in the iOS tabs and the Mac sidebar. The Mac groups them under Daily and Create.
 
-**Página y origen.** Un ojo acompaña «Vista previa» y un cable acompaña «Leída por USB». La etiqueta queda encima de la página en el Mac y debajo en iOS. Si falta espacio, el destino pasa a una segunda línea. Durante la preparación aparece «Preparando la página…». Si el contenido excede el espacio disponible, la página muestra cómo corregirlo y el envío queda desactivado.
+**Focus.** Priority rows are spaced 43 px apart. [Blood](Engine/paint.blood) inverts the selected row and draws each checkbox. **Try timer** starts a local preview. The block length ranges from 1 to 90 minutes. Quick choices of 15, 25 and 45 minutes include a checkmark for the selected value and stack vertically when needed.
 
-**Foco.** Las tres filas se suceden cada 43 px. [Blood](Engine/paint.blood) invierte la fila seleccionada y dibuja cada casilla según su estado. «Probar» inicia el contador local. El selector admite de 1 a 90 minutos. Los accesos de 15, 25 y 45 minutos muestran una marca junto a la opción elegida y se apilan cuando falta espacio.
+**Collection.** [PrintStrip](Studio/Workspace/PageTools.swift) centers the selected print in a horizontal strip of 88 × 66 pt thumbnails separated by 10 pt. A 2 pt accent border surrounds the selection with a 3 pt inset. Each button announces the title and position.
 
-**Colección.** [PrintStrip](Studio/Workspace/PageTools.swift) centra la lámina elegida en una tira horizontal. Las miniaturas de 88 × 66 pt se separan 10 pt. Un contorno de acento de 2 pt rodea la selección con 3 pt de margen. Cada botón anuncia el nombre y la posición de la obra.
+**Text and photo.** Priority fields grow from one to three lines, captions from two to five, and note messages from four to nine. **Fit** preserves the whole photo. **Fill** crops it around the center. **Dithering** uses dots of ink to recover shadow detail.
 
-**Texto y foto.** Los campos crecen de 1 a 3 líneas por prioridad, de 2 a 5 por frase y de 4 a 9 para el mensaje de Nota. En Foto, «Ajustar» conserva la imagen completa y «Llenar» recorta desde el centro. El interruptor «Tramado» permite recuperar detalle con puntos de tinta.
+**USB readback.** After the Mac verifies the frame, the inspector replaces editing fields with device data. Buttons below the page control the physical display. **Refresh readback** retrieves another image. **Back to draft** restores the editor.
 
-**Lectura del Mac.** Tras comprobar la imagen por USB, el inspector sustituye los campos por datos del equipo. Los controles bajo la página actúan en el dispositivo. «Actualizar lectura» recupera otra imagen y «Volver al borrador» devuelve las herramientas de edición.
+**Delivery.** [Studio](Studio/App/Studio.swift) enables the main button after the current draft renders successfully and the app is idle. The [Bluetooth sheet](Studio/Transport/Delivery.swift) shows the model and format before scanning. The percentage reports data transfer. **Refreshing the display…** follows, then **Page confirmed** on acknowledgment. **Delivery unconfirmed** keeps the reason visible and offers **Try again**.
 
-**Envío.** El botón principal usa el estilo prominente grande de SwiftUI. [Studio](Studio/App/Studio.swift) lo habilita en edición cuando el borrador actual se ha dibujado sin errores y la app está libre. [Bluetooth](Studio/Transport/Delivery.swift) muestra el modelo y el formato antes de buscar. El porcentaje indica la transferencia. Después aparecen «Actualizando la tinta…» y, al recibir la confirmación, «Página confirmada». Si falla, «Envío sin confirmar» conserva el motivo y ofrece «Intentar de nuevo».
+## Interaction rules
 
-## Do's and Don'ts
-
-### Do:
-
-- **Do** · Conserva el papel claro y la proporción 4:3 en ambas apariencias.
-- **Do** · Muestra el modelo y el formato junto al origen de la imagen.
-- **Do** · Mantén las áreas de interacción de `hitTarget()` en al menos 44 × 44 pt en iOS y 20 × 21 pt en el Mac.
-
-### Don't:
-
-- **Don't** · No presentes una prueba local como una lectura del equipo.
-- **Don't** · No uses el rojo de los botones como tinta del NOTE4C.
-- **Don't** · No anuncies la confirmación al terminar la transferencia.
+- Preserve the light paper and 4:3 aspect ratio in both appearances.
+- Show the model, format and source beside the page.
+- Keep `hitTarget()` at least 44 × 44 pt on iOS and 20 × 21 pt on macOS.
+- Label a local proof as a preview. Reserve the readback label for a page retrieved from a display.
+- Use the hardware ink palette when rendering the page.
+- Wait for the display’s acknowledgment before reporting delivery.

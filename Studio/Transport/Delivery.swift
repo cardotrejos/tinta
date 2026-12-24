@@ -34,13 +34,13 @@ struct WirelessSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
             }
-            .navigationTitle("Enviar por Bluetooth")
+            .navigationTitle("Send via Bluetooth")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(radio.phase == .finished ? "Listo" : "Cerrar") { dismiss() }
+                    Button(radio.phase == .finished ? "Done" : "Close") { dismiss() }
                 }
             }
         }
@@ -49,53 +49,53 @@ struct WirelessSheet: View {
         #endif
         .onDisappear { radio.cancel() }
         .onChange(of: radio.phase) { _, phase in
-            if phase == .finished { studio.message = "\(update.profile.model) confirmó la página por Bluetooth." }
+            if phase == .finished { studio.message = "\(update.profile.model) confirmed the page over Bluetooth." }
         }
     }
 
     @ViewBuilder private var details: some View {
         switch radio.phase {
         case .idle:
-            Text("Mantén pulsado el botón de subir dos segundos. Cuando aparezcan seis cifras, busca la pantalla aquí.")
+            Text("Hold the up button for two seconds. When you see six digits, search for the display here.")
             if update.profile == .color {
-                Text("El NOTE4C tarda unos 20 segundos en mostrar el código.").studioHint()
+                Text("The NOTE4C takes about 20 seconds to show the code.").studioHint()
             }
-            Button("Buscar pantalla") { radio.search(update) }
+            Button("Find display") { radio.search(update) }
                 .buttonStyle(.borderedProminent).tint(.tintaAction).foregroundStyle(.white).controlSize(.large)
                 .accessibilityIdentifier("search")
         case .scanning:
             HStack(spacing: 12) {
                 ProgressView().controlSize(.small)
-                Text("Buscando \(update.profile.model)…")
+                Text("Looking for \(update.profile.model)…")
             }
             ForEach(radio.choices) { item in
                 Button { radio.choose(item) } label: {
-                    Label("Conectar con \(item.title)", systemImage: "antenna.radiowaves.left.and.right")
+                    Label("Connect to \(item.title)", systemImage: "antenna.radiowaves.left.and.right")
                 }.buttonStyle(.bordered).controlSize(.large)
             }
-            Text("Elige el equipo que muestra el código. La conexión se cierra después del envío.").studioHint()
-        case .connecting: ProgressView("Comprobando el modelo…")
+            Text("Choose the display showing the code. Tinta disconnects after the transfer.").studioHint()
+        case .connecting: ProgressView("Checking the model…")
         case .pairing:
-            Text("Introduce las seis cifras de la pantalla en el diálogo del sistema.")
-            ProgressView("Esperando el emparejamiento…")
+            Text("Enter the six digits from the display in the system pairing dialog.")
+            ProgressView("Waiting for pairing…")
         case .writing:
             ProgressView(value: radio.fraction) {
-                Text("Enviando \(radio.fraction.formatted(.percent.precision(.fractionLength(0))))")
+                Text("Sending \(radio.fraction.formatted(.percent.precision(.fractionLength(0))))")
             }
-            Text("Deja Tinta abierta y mantén la pantalla cerca.").studioHint()
+            Text("Keep Tinta open and the display nearby.").studioHint()
         case .painting:
-            ProgressView("Actualizando la tinta…")
-            Text("Se enviaron los datos. Espera la confirmación del dispositivo.").studioHint()
+            ProgressView("Refreshing the display…")
+            Text("Transfer complete. Wait for the display to confirm the page.").studioHint()
         case .finished:
-            Label("Página confirmada", systemImage: "checkmark.circle").font(.title2)
+            Label("Page confirmed", systemImage: "checkmark.circle").font(.title2)
             if let receipt = radio.receipt {
                 Text("\(receipt.bytes) bytes · CRC32 \(String(format: "%08X", receipt.crc))")
                     .monospacedDigit().font(.callout).foregroundStyle(Color.tintaDetail)
             }
         case .failed(let reason):
-            Label("Envío sin confirmar", systemImage: "exclamationmark.triangle").font(.headline)
+            Label("Delivery unconfirmed", systemImage: "exclamationmark.triangle").font(.headline)
             Text(reason)
-            Button("Intentar de nuevo") { radio.search(update) }.buttonStyle(.borderedProminent).tint(.tintaAction).foregroundStyle(.white).controlSize(.large)
+            Button("Try again") { radio.search(update) }.buttonStyle(.borderedProminent).tint(.tintaAction).foregroundStyle(.white).controlSize(.large)
         }
     }
 }
@@ -107,30 +107,30 @@ struct Instructions: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    guide("NOTE4 · Foco", "timer", [
-                        "Subir y bajar seleccionan una de tus tres prioridades.",
-                        "Pulsa el botón central para iniciar o pausar el contador. Mantenlo un segundo para marcar una tarea.",
-                        "Al terminar un bloque, el contador espera a que tú empieces el siguiente."
+                    guide("NOTE4 · Focus", "timer", [
+                        "Use up and down to select one of your three priorities.",
+                        "Press the center button to start or pause the timer. Hold it for one second to check off a task.",
+                        "When a block ends, the timer waits for you to start the next one."
                     ])
-                    guide("NOTE4C · Almanaque", "sun.max", [
-                        "Usa los botones laterales para explorar las láminas. Pulsa el central para volver a la de hoy.",
-                        "La lámina cambia a las 6 de la mañana según el reloj de la pantalla. Una imagen fija se conserva.",
-                        "El cambio de tinta de color tarda unos 20 segundos."
+                    guide("NOTE4C · Almanac", "sun.max", [
+                        "Use the side buttons to browse prints. Press the center button to return to today’s print.",
+                        "The print changes at 6 a.m. on the display’s clock. Pinned images stay in place.",
+                        "The color panel takes about 20 seconds to refresh."
                     ])
-                    guide("En ambos modelos", "antenna.radiowaves.left.and.right", [
-                        "Mantén pulsado subir dos segundos para mostrar el código Bluetooth. Pulsa el centro para cerrar la conexión.",
-                        "Mantén pulsado bajar dos segundos para recuperar la última imagen enviada. Sin imagen, reinicia el bloque de foco en el NOTE4."
+                    guide("Both models", "antenna.radiowaves.left.and.right", [
+                        "Hold up for two seconds to see the Bluetooth code. Press the center button to disconnect.",
+                        "Hold down for two seconds to recall the last image. With no saved image, this resets the focus timer on NOTE4."
                     ])
                     #if os(macOS)
-                    guide("Desde el Mac", "cable.connector", [
-                        "La conexión por cable requiere el respaldo local y el firmware de Tinta.",
-                        "Pulsa ⌘R para leer la página del equipo. Pulsa ⌘Retorno para enviar tu borrador."
+                    guide("On your Mac", "cable.connector", [
+                        "USB requires a local backup and Tinta firmware.",
+                        "Press ⌘R to read the display. Press ⌘Return to send your draft."
                     ])
                     #endif
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(22)
             }
-            .navigationTitle("Guía de botones")
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { dismiss() } } }
+            .navigationTitle("Button guide")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         #if os(macOS)
         .frame(width: 470, height: 525)

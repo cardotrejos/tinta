@@ -15,13 +15,13 @@ struct Desktop: View {
                     choice(.focus)
                     choice(.almanac)
                 } header: {
-                    Text("Cada día").foregroundStyle(Color.tintaDetail)
+                    Text("Daily").foregroundStyle(Color.tintaDetail)
                 }
                 Section {
                     choice(.note)
                     choice(.photo)
                 } header: {
-                    Text("Crear").foregroundStyle(Color.tintaDetail)
+                    Text("Create").foregroundStyle(Color.tintaDetail)
                 }
             }
             .listStyle(.sidebar)
@@ -32,7 +32,7 @@ struct Desktop: View {
                     Equipment(studio: studio, profile: .color)
                     Divider()
                     Button { studio.sheet = .manual } label: {
-                        Label("Guía de botones", systemImage: "questionmark.circle")
+                        Label("Button guide", systemImage: "questionmark.circle")
                     }.buttonStyle(.plain)
                 }
                 .padding(18)
@@ -50,31 +50,31 @@ struct Desktop: View {
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button { studio.export() } label: {
-                        Label("Exportar PNG", systemImage: "square.and.arrow.up")
+                        Label("Export PNG", systemImage: "square.and.arrow.up")
                     }
-                    .help("Exportar PNG")
+                    .help("Export PNG")
                     .disabled(studio.visibleFrame == nil || studio.busy || (studio.live == nil && !studio.canSend))
                     Button {
                         if studio.live != nil { studio.live = nil }
                         else { studio.inspectUSB() }
                     } label: {
-                        Label(studio.live != nil ? "Editar" : "Leer por USB",
+                        Label(studio.live != nil ? "Edit" : "Read over USB",
                               systemImage: studio.live != nil ? "pencil" : "cable.connector")
                     }
                     .labelStyle(.titleAndIcon)
-                    .help(studio.live != nil ? "Volver al borrador" : "Leer la página del \(studio.profile.model)")
+                    .help(studio.live != nil ? "Back to draft" : "Read page from \(studio.profile.model)")
                     .disabled(studio.busy || (studio.live == nil && !studio.devices.usable(studio.profile.model)))
                     .accessibilityIdentifier("read-device")
                     Menu {
-                        Button("Enviar por Bluetooth…") { studio.wireless() }.disabled(!studio.canSend)
+                        Button("Send via Bluetooth…") { studio.wireless() }.disabled(!studio.canSend)
                         Divider()
                         Group {
-                            Button("Sincronizar reloj") { studio.setClock() }
-                            Button("Probar Blood en el dispositivo") { studio.verifyUSB() }
+                            Button("Sync clock") { studio.setClock() }
+                            Button("Run Blood tests on display") { studio.verifyUSB() }
                         }.disabled(studio.busy || !studio.devices.usable(studio.profile.model))
-                        Button("Guía de botones") { studio.sheet = .manual }
+                        Button("Button guide") { studio.sheet = .manual }
                     } label: {
-                        Label("Opciones de la pantalla", systemImage: "ellipsis.circle")
+                        Label("Display options", systemImage: "ellipsis.circle")
                     }.accessibilityIdentifier("device-menu")
                 }
             }
@@ -115,7 +115,7 @@ struct Desktop: View {
             VStack(spacing: 12) {
                 DeliveryStatus(studio: studio)
                 if studio.live != nil {
-                    Button("Volver al borrador") { studio.live = nil }
+                    Button("Back to draft") { studio.live = nil }
                         .controlSize(.large).disabled(studio.busy)
                         .accessibilityIdentifier("return-draft")
                 } else {
@@ -124,7 +124,7 @@ struct Desktop: View {
                         if cable { studio.sendUSB() }
                         else { studio.wireless() }
                     } label: {
-                        Label(cable ? "Enviar a \(studio.profile.model)" : "Enviar por Bluetooth",
+                        Label(cable ? "Send to \(studio.profile.model)" : "Send via Bluetooth",
                               systemImage: cable ? "arrow.up.forward" : "antenna.radiowaves.left.and.right")
                             .frame(maxWidth: .infinity)
                     }
@@ -174,22 +174,22 @@ private struct Readout: View {
             Text(studio.profile.model).font(.title.bold())
             if let status = studio.devices.statuses[studio.profile.model] {
                 Grid(alignment: .leading, horizontalSpacing: 23, verticalSpacing: 13) {
-                    row("Motor", status.fields["engine"] == "blood" ? "Blood" : "Sin identificar")
+                    row("Engine", status.fields["engine"] == "blood" ? "Blood" : "Unknown")
                     row("Firmware", status.fields["v"] ?? "—")
-                    row("Reloj", status.clockValid ? "Sincronizado" : "Revisar")
+                    row("Clock", status.clockValid ? "Synced" : "Check")
                     if let index = status.index, status.mode == "daily" || status.mode == "browse" {
-                        row("Lámina", "\(index + 1) de 32")
+                        row("Print", "\(index + 1) of 32")
                     }
                     if let f = status.focus, status.mode == "focus" {
-                        row("Restante", String(format:"%02d:%02d",f.remaining/60,f.remaining%60))
-                        row("Bloques", "\(f.sessions)")
+                        row("Time left", String(format:"%02d:%02d",f.remaining/60,f.remaining%60))
+                        row("Blocks", "\(f.sessions)")
                     }
                     if let crc = status.crc { row("CRC32", String(format: "%08X", crc)) }
                 }
-                Text("Imagen leída del equipo. Vuelve a leerla si cambias de página con los botones físicos.").studioHint()
+                Text("Read from the display. Refresh after using the physical buttons to change pages.").studioHint()
             }
-            Button("Actualizar lectura") { studio.inspectUSB() }
-            Button("Volver a la página principal") { studio.inspectUSB(.home) }
+            Button("Refresh readback") { studio.inspectUSB() }
+            Button("Return to main page") { studio.inspectUSB(.home) }
         }.disabled(studio.busy)
             .frame(maxWidth:.infinity, alignment:.leading)
     }

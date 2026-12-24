@@ -15,7 +15,7 @@ FLASH = 16 * 1024 * 1024
 def device(port):
     matches = [p for p in comports() if p.device == port and (p.vid, p.pid) == (0x303A, 0x1001)]
     if len(matches) != 1 or not matches[0].serial_number:
-        raise RuntimeError("Se requiere un ESP32-S3 con número de serie USB")
+        raise RuntimeError("Expected an ESP32-S3 with a USB serial number")
     return matches[0].serial_number.lower().replace(":", "")
 
 
@@ -28,7 +28,7 @@ def partitions(image):
         if magic != 0x50AA:
             break
         if start + size > FLASH or not size:
-            raise RuntimeError("Tabla de particiones inesperada")
+            raise RuntimeError("Unexpected partition table")
         part = dict(label=field(label), kind=kind, subtype=subtype, offset=start, size=size, flags=flags)
         if kind == 0 and image[start+32:start+36] == bytes.fromhex("3254cdab"):
             part["version"] = field(image[start+48:start+80])
@@ -43,15 +43,15 @@ def sha(data):
 
 def connect(port, expected):
     if device(port) != expected:
-        raise RuntimeError("Se desconectó o cambió la unidad USB")
+        raise RuntimeError("USB device disconnected or changed")
     esp = ESP32S3ROM(port)
     try:
         esp.connect(attempts=3)
         if bytes(esp.read_mac()).hex() != expected or esp.get_secure_boot_enabled() or esp.get_flash_encryption_enabled():
-            raise RuntimeError("Identidad o protección incompatible. No se modificó la memoria.")
+            raise RuntimeError("Unsupported identity or flash protection. Flash unchanged.")
         esp = esp.run_stub()
         if detect_flash_size(esp) != "16MB":
-            raise RuntimeError("Se esperaba una memoria de 16 MB")
+            raise RuntimeError("Expected 16 MiB of flash")
         esp.change_baud(921600)
         esp.flash_set_parameters(FLASH)
         return esp
@@ -68,14 +68,14 @@ def backup(model, port, dest):
     folder = dest / model
     folder.mkdir(mode=0o700, exist_ok=True)
     if (folder / "factory.bin").exists():
-        raise RuntimeError("Ya existe un respaldo para este nombre. Se conserva la copia anterior.")
+        raise RuntimeError("A backup with this name already exists. Leaving the original intact.")
     esp = connect(port, identity)
     try:
         for index in [1, 2]:
-            print(model, "lectura", index, flush=True)
+            print(model, "read", index, flush=True)
             image = esp.read_flash(0, FLASH, lambda n, total: print(model, f"{n >> 20} MiB", flush=True) if n % (4 << 20) == 0 else None)
             if len(image) != FLASH or not partitions(image):
-                raise RuntimeError("Lectura o tabla de particiones incompleta")
+                raise RuntimeError("Incomplete read or partition table")
             with (folder / f"read{index}.bin").open("xb") as f:
                 f.write(image)
                 f.flush()
@@ -85,11 +85,11 @@ def backup(model, port, dest):
         esp._port.close()
     first = (folder / "read1.bin").read_bytes()
     if first != (folder / "read2.bin").read_bytes():
-        raise RuntimeError("Las dos lecturas no coinciden. Revisa el cable antes de continuar.")
+        raise RuntimeError("The two reads differ. Check the cable before continuing.")
     meta = dict(model=model, usb=identity, bytes=FLASH, sha256=sha(first), partitions=partitions(first))
     (folder / "read1.bin").rename(folder / "factory.bin")
     (folder / "manifest.json").write_text(json.dumps(meta, indent=2) + "\n")
-    print(model, "2 copias verificadas", meta["sha256"][:12], flush=True)
+    print(model, "2 copies verified", meta["sha256"][:12], flush=True)
     for part in meta["partitions"]:
         print(part["label"], hex(part["offset"]), hex(part["size"]), part.get("project", ""), part.get("version", ""))
 

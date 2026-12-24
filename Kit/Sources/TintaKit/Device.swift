@@ -29,20 +29,20 @@ public struct BoardStatus: Sendable {
         let parts = line.split(separator: " ")
         guard parts.count > 3, parts[0] == "TINTA", parts[1] == "1",
               ["NOTE4","NOTE4C"].contains(String(parts[2])) else {
-            throw InkError.invalid("No se reconoce el firmware Tinta en esta conexión.")
+            throw InkError.invalid("This device did not report Tinta firmware.")
         }
         model = String(parts[2])
         var values = [String:String]()
         for field in parts.dropFirst(3) {
             let entry = field.split(separator:"=",maxSplits:1)
             guard entry.count == 2, values.updateValue(String(entry[1]),forKey:String(entry[0])) == nil else {
-                throw InkError.invalid("Respuesta USB incompleta.")
+                throw InkError.invalid("Incomplete USB response.")
             }
         }
         guard let bits = values["bits"].flatMap(Int.init),
               bits == 0 || (model == "NOTE4C" ? bits == 2 : bits == 1 || bits == 4),
               let mode = values["mode"], ["focus","daily","browse","image","pair"].contains(mode) else {
-            throw InkError.invalid("La pantalla informó un formato inesperado.")
+            throw InkError.invalid("The display reported an unexpected format.")
         }
         fields = values
     }

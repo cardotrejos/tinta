@@ -10,15 +10,15 @@ struct PrintBench: View {
         switch studio.editor {
         case .focus:
             return [.init(name: "play", area: CGRect(x: 0, y: 42, width: 400, height: 88),
-                          label: studio.timer.isRunning ? "Pausar la prueba" : "Iniciar la prueba")] +
+                          label: studio.timer.isRunning ? "Pause preview" : "Start preview")] +
                 (0..<3).map { i in
                     .init(name: "task\(i)", area: CGRect(x: 0, y: 133 + i * 43, width: 400, height: 43),
-                          label: "Marcar \(studio.focus.tasks[i]) en la vista previa")
+                          label: "Toggle \(studio.focus.tasks[i]) in the preview")
                 }
         case .almanac:
             return [
-                .init(name: "previous", area: CGRect(x: 0, y: 0, width: 200, height: 300), label: "Lámina anterior"),
-                .init(name: "next", area: CGRect(x: 200, y: 0, width: 200, height: 300), label: "Lámina siguiente")
+                .init(name: "previous", area: CGRect(x: 0, y: 0, width: 200, height: 300), label: "Previous print"),
+                .init(name: "next", area: CGRect(x: 200, y: 0, width: 200, height: 300), label: "Next print")
             ]
         default: return []
         }
@@ -36,12 +36,12 @@ struct PrintBench: View {
     }
 
     private var accessibilityText: String {
-        if studio.live != nil { return "Página recuperada por USB de \(studio.profile.model)" }
+        if studio.live != nil { return "Page read from \(studio.profile.model) over USB" }
         let p = studio.page
         switch studio.editor {
-        case .photo: return "Fotografía en \(studio.profile.title)"
+        case .photo: return "Photo in \(studio.profile.title)"
         case .almanac, .note: return "\(p.title). \(p.body)"
-        case .focus: return "\(p.title). \(p.minutes) minutos. \(p.tasks.joined(separator: ". "))"
+        case .focus: return "\(p.title). \(p.minutes) minutes. \(p.tasks.joined(separator: ". "))"
         }
     }
 
@@ -87,12 +87,12 @@ struct ProofLabel: View {
     @ViewBuilder private var details: some View {
         #if os(iOS)
         let profile = studio.displayedProfile
-        let format = profile == .gray ? "16 grises" : profile == .color ? "4 tintas" : "B/N"
+        let format = profile == .gray ? "16 grays" : profile == .color ? "4 inks" : "B&W"
         if studio.editor == .focus {
             Text("\(profile.model) · \(format)").foregroundStyle(Color.tintaDetail)
         } else {
             Menu {
-                Picker("Destino", selection: Binding(get: { studio.profile }, set: { studio.chooseProfile($0) })) {
+                Picker("Destination", selection: Binding(get: { studio.profile }, set: { studio.chooseProfile($0) })) {
                     ForEach(Profile.allCases) { option in
                         Text("\(option.model) · \(option.title)").tag(option)
                     }
@@ -104,7 +104,7 @@ struct ProofLabel: View {
                 }
                 .frame(minHeight: 44)
             }
-            .accessibilityLabel("Destino")
+            .accessibilityLabel("Destination")
             .accessibilityValue("\(profile.model), \(profile.title)")
             .accessibilityIdentifier("target")
         }
@@ -153,9 +153,9 @@ struct PreviewActions: View {
                 HStack(spacing: 12) {
                     Button { studio.preview(.reset) } label: {
                         Image(systemName: "arrow.counterclockwise").hitTarget()
-                    }.accessibilityLabel("Reiniciar prueba")
+                    }.accessibilityLabel("Reset preview")
                     Button { studio.preview(.play) } label: {
-                        Label(timer.isRunning ? "Pausar" : "Probar",
+                        Label(timer.isRunning ? "Pause" : "Try timer",
                               systemImage: timer.isRunning ? "pause.fill" : "play.fill")
                             .lineLimit(1)
                             .hitTarget()
@@ -163,22 +163,22 @@ struct PreviewActions: View {
                     if !type.isAccessibilitySize { time }
                     Button { studio.preview(.check) } label: {
                         Image(systemName:"checkmark.circle").hitTarget()
-                    }.accessibilityLabel("Marcar la prioridad en la prueba")
+                    }.accessibilityLabel("Toggle the priority in the preview")
                 }
             }
         case .almanac:
             HStack(spacing: 16) {
                 Button { studio.choosePrint(studio.printPage.edition - 1) } label: {
                     Image(systemName: "chevron.left").hitTarget()
-                }.accessibilityLabel("Lámina anterior").accessibilityIdentifier("previous-print")
+                }.accessibilityLabel("Previous print").accessibilityIdentifier("previous-print")
                 #if os(macOS)
                 .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
                 #endif
-                Text("\(studio.printPage.edition + 1) de \(Almanac.entries.count)").monospacedDigit()
+                Text("\(studio.printPage.edition + 1) of \(Almanac.entries.count)").monospacedDigit()
                     .accessibilityIdentifier("edition")
                 Button { studio.choosePrint(studio.printPage.edition + 1) } label: {
                     Image(systemName: "chevron.right").hitTarget()
-                }.accessibilityLabel("Lámina siguiente").accessibilityIdentifier("next-print")
+                }.accessibilityLabel("Next print").accessibilityIdentifier("next-print")
                 #if os(macOS)
                 .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
                 #endif
@@ -206,15 +206,15 @@ private struct LiveControls: View {
         VStack(spacing: 10) {
             HStack {
                 Button { studio.inspectUSB(.up) } label: { Image(systemName: "chevron.left").hitTarget() }
-                    .help("Anterior").accessibilityLabel("Anterior en el equipo")
-                Button(studio.profile == .color ? "Hoy" : "Botón central") { studio.inspectUSB(.center) }
+                    .help("Previous").accessibilityLabel("Previous item on display")
+                Button(studio.profile == .color ? "Today" : "Center button") { studio.inspectUSB(.center) }
                 Button { studio.inspectUSB(.down) } label: { Image(systemName: "chevron.right").hitTarget() }
-                    .help("Siguiente").accessibilityLabel("Siguiente en el equipo")
+                    .help("Next").accessibilityLabel("Next item on display")
                 if studio.profile != .color {
-                    Button("Hecho") { studio.inspectUSB(.mark) }
+                    Button("Done") { studio.inspectUSB(.mark) }
                 }
             }
-            Text("Estos botones actúan en el \(studio.profile.model).").font(.callout).foregroundStyle(Color.tintaDetail)
+            Text("These buttons control the \(studio.profile.model).").font(.callout).foregroundStyle(Color.tintaDetail)
         }
     }
 }

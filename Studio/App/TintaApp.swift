@@ -26,17 +26,17 @@ struct TintaApp: App {
                         .disabled(studio.busy)
                 }
             }
-            CommandMenu("Pantalla") {
-                Button("Enviar a \(studio.profile.model)") {
+            CommandMenu("Display") {
+                Button("Send to \(studio.profile.model)") {
                     if studio.devices.usable(studio.profile.model) { studio.sendUSB() }
                     else { studio.wireless() }
                 }.keyboardShortcut(.return, modifiers: .command).disabled(!studio.canSend)
-                Button("Leer por USB") { studio.inspectUSB() }
+                Button("Read over USB") { studio.inspectUSB() }
                     .keyboardShortcut("r").disabled(studio.busy || !studio.devices.usable(studio.profile.model))
                 Divider()
-                Button("Exportar PNG…") { studio.export() }.keyboardShortcut("e")
+                Button("Export PNG…") { studio.export() }.keyboardShortcut("e")
                     .disabled(studio.visibleFrame == nil || studio.busy)
-                Button("Cómo usar los botones") { studio.sheet = .manual }
+                Button("How to use the buttons") { studio.sheet = .manual }
             }
         }
         #else
@@ -101,12 +101,12 @@ private struct RootView: View {
                           defaultFilename: studio.exported?.name ?? "Tinta") { result in
                 switch result {
                 case .failure(let e): studio.problem = e.localizedDescription
-                case .success: studio.message = "PNG guardado."
+                case .success: studio.message = "PNG saved."
                 }
             }
-            .alert("No se completó la operación",
+            .alert("Couldn’t finish the operation",
                    isPresented: Binding(get: { studio.problem != nil }, set: { if !$0 { studio.problem = nil } })) {
-                Button("Aceptar", role: .cancel) {}
+                Button("OK", role: .cancel) {}
             } message: { Text(studio.problem ?? "") }
     }
 

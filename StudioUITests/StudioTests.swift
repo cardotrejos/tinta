@@ -6,7 +6,7 @@ final class StudioTests: XCTestCase {
 
     private func launch(_ extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test", "-AppleLanguages", "(es)", "-AppleLocale", "es_ES"] + extra
+        app.launchArguments = ["--ui-test", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"] + extra
         app.launch()
         return app
     }
@@ -16,7 +16,7 @@ final class StudioTests: XCTestCase {
     }
 
     private func activate(_ view: XCUIElement) {
-        XCTAssertTrue(view.waitForExistence(timeout: 8), "Control no disponible")
+        XCTAssertTrue(view.waitForExistence(timeout: 8), "Control unavailable")
         #if os(macOS)
         view.click()
         #else
@@ -41,7 +41,7 @@ final class StudioTests: XCTestCase {
         #if os(macOS)
         activate(item("editor-" + name, app))
         #else
-        let titles = ["focus":"Foco", "almanac":"Almanaque", "note":"Nota", "photo":"Foto"]
+        let titles = ["focus":"Focus", "almanac":"Almanac", "note":"Note", "photo":"Photo"]
         activate(app.buttons.matching(NSPredicate(format: "label == %@", titles[name]!)).firstMatch)
         #endif
     }
@@ -49,39 +49,39 @@ final class StudioTests: XCTestCase {
     func testWorkspace() async throws {
         let app = launch()
         XCTAssertTrue(item("next-print",app).waitForExistence(timeout: 15))
-        try await capture(app, name: "Almanaque")
+        try await capture(app, name: "Almanac")
         activate(item("next-print", app))
-        try await capture(app, name: "Lamina")
+        try await capture(app, name: "Print")
         activate(item("previous-print", app))
         edit("focus", app)
-        try await capture(app, name: "Foco")
+        try await capture(app, name: "Focus")
         activate(item("play-preview", app))
         activate(item("check-0", app))
-        try await capture(app, name: "Prueba")
+        try await capture(app, name: "Preview")
         edit("note", app)
-        try await capture(app, name: "Nota")
+        try await capture(app, name: "Note")
         edit("photo", app)
-        try await capture(app, name: "Foto")
+        try await capture(app, name: "Photo")
         edit("almanac", app)
         activate(item("send-page", app))
         XCTAssertTrue(item("search", app).waitForExistence(timeout: 8))
         try await capture(app, name: "Bluetooth")
-        activate(app.buttons["Cerrar"].firstMatch)
+        activate(app.buttons["Close"].firstMatch)
     }
 
     #if os(iOS)
     func testDarkWorkspace() async throws {
         let app = launch(["--dark-ui-test"])
         XCTAssertTrue(item("next-print", app).waitForExistence(timeout: 15))
-        try await capture(app, name: "AlmanaqueOscuro")
+        try await capture(app, name: "AlmanacDark")
         edit("focus", app)
         XCTAssertTrue(item("play-preview", app).waitForExistence(timeout: 8))
-        try await capture(app, name: "FocoOscuro")
+        try await capture(app, name: "FocusDark")
         edit("almanac", app)
         activate(item("send-page", app))
         XCTAssertTrue(item("search", app).waitForExistence(timeout: 8))
-        try await capture(app, name: "BluetoothOscuro")
-        activate(app.buttons["Cerrar"].firstMatch)
+        try await capture(app, name: "BluetoothDark")
+        activate(app.buttons["Close"].firstMatch)
     }
 
     func testSelectBlock() async throws {
@@ -95,7 +95,7 @@ final class StudioTests: XCTestCase {
             activate(choice)
             XCTAssertTrue(choice.isSelected)
             if minutes != 25 { XCTAssertFalse(first.isSelected) }
-            if minutes == 15 { try await capture(app, name: "Quince") }
+            if minutes == 15 { try await capture(app, name: "Fifteen") }
         }
     }
 
@@ -110,12 +110,12 @@ final class StudioTests: XCTestCase {
         let changed = NSPredicate(format: "label != %@", first)
         let turn = XCTNSPredicateExpectation(predicate: changed, object: edition)
         await fulfillment(of: [turn], timeout: 6)
-        try await capture(app, name: "TipoGrande")
+        try await capture(app, name: "LargeType")
         edit("focus", app)
-        try await capture(app, name: "FocoGrande")
+        try await capture(app, name: "FocusLarge")
         activate(item("instructions", app))
-        try await capture(app, name: "Guia")
-        activate(app.buttons["Listo"].firstMatch)
+        try await capture(app, name: "Guide")
+        activate(app.buttons["Done"].firstMatch)
     }
     #endif
 
@@ -125,11 +125,11 @@ final class StudioTests: XCTestCase {
         let app = launch(["--use-usb"])
         let read = item("read-device", app)
         XCTAssertTrue(read.waitForExistence(timeout: 12))
-        if !read.isEnabled { throw XCTSkip("No hay NOTE4C con respaldo local.") }
+        if !read.isEnabled { throw XCTSkip("No NOTE4C with a local backup.") }
         activate(read)
         let back = item("return-draft", app)
         XCTAssertTrue(back.waitForExistence(timeout: 55))
-        try await capture(app, name: "Lectura")
+        try await capture(app, name: "Readback")
         activate(back)
     }
     #endif

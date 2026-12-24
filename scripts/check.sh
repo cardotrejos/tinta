@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 case "${1:-local}" in
   local|--usb) ;;
-  *) echo "Uso: $0 [--usb]" >&2; exit 2 ;;
+  *) echo "Usage: $0 [--usb]" >&2; exit 2 ;;
 esac
 ./scripts/prepare.sh
 tools="$(cd vendor/ink-lab && pwd -P)"

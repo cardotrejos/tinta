@@ -126,10 +126,10 @@ class Installer(unittest.TestCase):
     def test_reject_wrong_firmware_and_divergent_backup(self):
         root = self.fixture("note4c")
         (root / "build/note4c/tinta_note4c.bin").write_bytes(fake_app("note4"))
-        with self.assertRaisesRegex(RuntimeError, "binario"):
+        with self.assertRaisesRegex(RuntimeError, "binary"):
             kit.plan("note4c", root)
         (root / "note4c/read2.bin").write_bytes(b"")
-        with self.assertRaisesRegex(RuntimeError, "copias"):
+        with self.assertRaisesRegex(RuntimeError, "copies"):
             kit.plan("note4c", root, restore=True)
 
     def test_stop_on_different_usb_or_changed_flash(self):
@@ -149,7 +149,7 @@ class Installer(unittest.TestCase):
         plan = kit.plan("note4", self.fixture("note4"))
         board = Flash(plan.original)
         board.corrupt_once = plan.offset
-        with self.assertRaisesRegex(RuntimeError, "verificación"):
+        with self.assertRaisesRegex(RuntimeError, "verification"):
             self.deploy(plan, board, "install")
         self.assertEqual(board.writes, [plan.offset])
         self.assertEqual(board.read_flash(kit.TABLE, kit.SECTOR), plan.factory)
@@ -158,7 +158,7 @@ class Installer(unittest.TestCase):
         plan = kit.plan("note4c", self.fixture("note4c"))
         board = Flash(plan.original)
         board.corrupt_once = kit.TABLE
-        with self.assertRaisesRegex(RuntimeError, "verificación"):
+        with self.assertRaisesRegex(RuntimeError, "verification"):
             self.deploy(plan, board, "install")
         self.assertEqual(board.writes, [plan.offset, kit.TABLE, kit.TABLE])
         self.assertEqual(board.read_flash(kit.TABLE, kit.SECTOR), plan.factory)

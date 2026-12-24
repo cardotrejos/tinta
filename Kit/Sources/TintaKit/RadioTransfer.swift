@@ -24,7 +24,7 @@ public struct RadioTransfer: Sendable {
 
     public init(_ update: Update, mtuPayload: Int) throws {
         guard mtuPayload >= update.header.count else {
-            throw InkError.invalid("Este enlace no admite la cabecera de 16 bytes.")
+            throw InkError.invalid("This connection cannot transfer a 16-byte header.")
         }
         self.update = update
         limit = min(mtuPayload, 240)
@@ -34,7 +34,7 @@ public struct RadioTransfer: Sendable {
         let bytes = Array(value)
         guard bytes.count == 8, bytes[0] == 1, bytes[1] == (update.profile == .color ? 2 : 1),
               bytes[3] == 0 else {
-            throw InkError.invalid("La pantalla no corresponde al modelo o a la versión de Tinta.")
+            throw InkError.invalid("The display model or Tinta version does not match.")
         }
         switch (stage, bytes[2]) {
         case (.identify, 0):
@@ -45,20 +45,20 @@ public struct RadioTransfer: Sendable {
         case (.paint, 3):
             let checksum = bytes[4...].reversed().reduce(UInt32(0)) { $0 << 8 | UInt32($1) }
             guard checksum == update.checksum else {
-                throw InkError.invalid("La suma de control de la página no coincide.")
+                throw InkError.invalid("The page checksum does not match.")
             }
             stage = .finished
             return .complete
         case (_, 4):
-            throw InkError.invalid("La pantalla no pudo guardar o dibujar la página.")
+            throw InkError.invalid("The display could not save or draw the page.")
         default:
-            throw InkError.invalid("La pantalla está ocupada. Vuelve a activar el emparejamiento.")
+            throw InkError.invalid("The display is busy. Start pairing again.")
         }
     }
 
     public mutating func didWrite() throws -> Step {
         guard stage == .header || stage == .content else {
-            throw InkError.invalid("Confirmación Bluetooth fuera de orden.")
+            throw InkError.invalid("Bluetooth acknowledgments arrived out of order.")
         }
         acknowledged += pending
         guard acknowledged < update.payload.count else {

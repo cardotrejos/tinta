@@ -28,7 +28,7 @@ public struct Update: Sendable {
     public init(frame: Frame, profile: Profile, minutes: Int = 0, pin: Bool = false,
                 now: UInt32 = Update.localSeconds()) throws {
         guard frame.panel == profile.panel, (0...90).contains(minutes), minutes == 0 || profile == .mono else {
-            throw InkError.invalid("Perfil incompatible con el contenido.")
+            throw InkError.invalid("This display profile does not support the page.")
         }
         self.profile = profile
         payload = Data(frame.bytes)
@@ -40,7 +40,7 @@ public struct Update: Sendable {
             paper_size(raw.bindMemory(to: UInt8.self).baseAddress, raw.count, profile == .color ? 2 : 1)
         }
         guard size == payload.count else {
-            throw InkError.invalid("La cabecera no coincide con el formato o la fecha del dispositivo.")
+            throw InkError.invalid("The header has an invalid display format or timestamp.")
         }
         header = bytes
     }

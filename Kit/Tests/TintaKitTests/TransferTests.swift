@@ -1,8 +1,26 @@
 import Foundation
 import XCTest
-import TintaKit
+@testable import TintaKit
 
 final class TransferTests: XCTestCase {
+    func testPrintCaptionsFitWithoutAnIsolatedLastWord() throws {
+        let sheet = try Sheet()
+        let font = "Georgia-Bold"
+        let sample = "Today, the next bend is far enough."
+        let words = sample.split(separator: " ")
+        let pair = try XCTUnwrap(sheet.balancedPair(words, width: 368, size: 26, font: font))
+        XCTAssertEqual(pair, ["Today, the next bend", "is far enough."])
+        XCTAssertNil(sheet.balancedPair(words, width: 10, size: 26, font: font))
+        for entry in Almanac.entries {
+            let words = entry.line.split(separator: " ")
+            if let lines = sheet.balancedPair(words, width: 368, size: 26, font: font) {
+                XCTAssertEqual(lines.joined(separator: " "), entry.line)
+                XCTAssertTrue(lines.allSatisfy { sheet.measure($0, 26, font) <= 368 })
+                XCTAssertGreaterThan(lines[1].split(separator: " ").count, 1, entry.name)
+            }
+        }
+    }
+
     private func status(_ model: UInt8, _ state: UInt8, _ crc: UInt32 = 0) -> Data {
         var reply = Data([1,model,state,0])
         withUnsafeBytes(of: crc.littleEndian) { reply.append(contentsOf: $0) }

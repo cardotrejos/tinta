@@ -3,15 +3,15 @@ import TintaKit
 import TintaZectrix
 
 let help = """
-tinta usb status | verify [note4|note4c]        Estado o prueba sin cambiar el panel
-tinta usb note4|note4c clock                    Sincroniza el reloj local
-tinta usb note4|note4c read RUTA.png            Lee los píxeles mostrados
-tinta usb note4|note4c key TECLA                UP, DOWN, OK, HOLD, RESET, HOME, SECONDARY o PAIR
-tinta usb send ESCENA.json PERFIL [--pin]       Envía por cable y comprueba la lectura
-tinta assets DIRECTORIO                         Genera galería, ejemplos y datos para ESP-IDF
-tinta render ESCENA.json PERFIL RUTA            Exporta RUTA.png y RUTA.bin
-tinta stock ESCENA.json PERFIL IP               Solo firmware original compatible
-Perfiles: note4 | gray16 | note4c
+tinta usb status | verify [note4|note4c]        Read status or test in memory
+tinta usb note4|note4c clock                    Sync the local clock
+tinta usb note4|note4c read PATH.png            Read the displayed pixels
+tinta usb note4|note4c key KEY                  UP, DOWN, OK, HOLD, RESET, HOME, SECONDARY or PAIR
+tinta usb send SCENE.json PROFILE [--pin]       Send over USB and verify the readback
+tinta assets DIRECTORY                          Generate prints, examples and ESP-IDF data
+tinta render SCENE.json PROFILE PATH            Write PATH.png and PATH.bin
+tinta stock SCENE.json PROFILE IP               Compatible factory firmware only
+Profiles: note4 | gray16 | note4c
 """
 func write(_ bytes: Data, _ name: String) throws {
     try bytes.write(to: URL(fileURLWithPath: name),options:.atomic)
@@ -40,7 +40,7 @@ func assets(_ folder: String) throws {
         try write(frame.png(), root+String(format:"plate-%02d.png",index+1))
     }
     try write(gallery,root+"gallery.bin")
-    print("\(Almanac.entries.count) láminas, \(gallery.count) bytes. Foco y códigos listos.")
+    print("\(Almanac.entries.count) prints, \(gallery.count) bytes. Focus and pairing templates ready.")
 }
 
 func load(_ path: String, _ name: String) throws -> (Scene,Profile) {

@@ -1,6 +1,6 @@
-# El mismo archivo de Blood en el Mac y el ESP32-S3
+# Call ESP Timer from Blood
 
-[uptime.blood](uptime.blood) exporta una sola función. En la placa lee [ESP Timer](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32s3/api-reference/system/esp_timer.html#obtaining-current-time) y convierte los microsegundos transcurridos desde la inicialización en segundos enteros. Para probar en el escritorio, el llamador proporciona un valor de vista previa.
+[uptime.blood](uptime.blood) exports one function. On the board it reads [ESP Timer](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32s3/api-reference/system/esp_timer.html#obtaining-current-time) and converts microseconds since initialization to whole seconds. On a desktop, the caller supplies the preview value.
 
 ```blood
 @target(os: "baremetal")
@@ -18,21 +18,21 @@ pub fn elapsed(preview: u32) -> u32 {
 }
 ```
 
-La declaración de `Timer` restringe la llamada a la placa. El compilador descarta esa rama al compilar para el Mac o WebAssembly. El [manifiesto](package.blood) enumera el símbolo exportado y el de ESP-IDF al que se permite llamar.
+The `Timer` declaration restricts the call to bare metal. The compiler removes that branch on macOS and WebAssembly. The [manifest](package.blood) declares the exported symbol and the permitted ESP-IDF import.
 
-## Probar sin hardware
+## Try it without hardware
 
-Prepara [las herramientas del Mac](../../docs/instalacion.md#mac). En la raíz de Tinta ejecuta este comando.
+Use an Apple Silicon Mac running macOS 15 or later with the Apple command line tools, Git and curl. From the Tinta repository root, run the following command.
 
 ```sh
 ./scripts/native.sh --example
 ```
 
-El script compila el [fork de Blood](https://github.com/cardotrejos/blood-esp32), verifica el paquete, ejecuta dos pruebas en el Mac y genera `build/uptime/Uptime.h` y `build/uptime/libUptime.a`. Comprueba que la biblioteca Xtensa exporta `tinta_uptime` y requiere `esp_timer_get_time`. Puedes desconectar las placas para hacerlo.
+The script builds the [Blood fork](https://github.com/cardotrejos/blood-esp32), checks the package, runs two host tests and creates `build/uptime/Uptime.h` and `build/uptime/libUptime.a`. It checks that the archive exports `tinta_uptime` and references `esp_timer_get_time`. The build is independent of the app, Rust and ESP-IDF. Leave the displays disconnected if you like.
 
-## Usarlo en una aplicación de ESP-IDF
+## Link with ESP-IDF
 
-Copia los dos archivos generados a una carpeta `uptime` bajo tu componente de ESP-IDF. Añade `esp_timer` a `REQUIRES` de `idf_component_register` y después registra la biblioteca.
+Copy both generated files into an `uptime` folder inside your ESP-IDF component. Add `esp_timer` to `REQUIRES` in `idf_component_register`, then link the archive.
 
 ```cmake
 target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_CURRENT_LIST_DIR}/uptime")
@@ -40,6 +40,6 @@ target_link_libraries(${COMPONENT_LIB} PUBLIC "${CMAKE_CURRENT_LIST_DIR}/uptime/
 target_link_options(${COMPONENT_LIB} INTERFACE "LINKER:-z,noexecstack")
 ```
 
-Incluye `Uptime.h` y llama a `tinta_uptime(0)` desde una tarea con ESP Timer inicializado. El ejemplo mide el tiempo del arranque actual. Para cambiar de lámina según la hora del día, Tinta usa [el reloj de la placa](../../Firmware/main/board.c) y el cálculo de [Engine](../../Engine/agenda.blood).
+Include `Uptime.h` and call `tinta_uptime(0)` from a task after ESP Timer initialization. The example measures uptime for the current boot. Tinta uses the [board clock](../../Firmware/main/board.c) and [Blood calendar logic](../../Engine/agenda.blood) to select a print by local time.
 
-Usa una sola biblioteca Blood por firmware. Para combinar este ejemplo con Tinta, incorpora la función al paquete `paper` y declara los símbolos allí. Revisa [las necesidades de pila y TLS](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/targets.md#esp32-s3-static-libraries) antes de instalar tu propia compilación.
+Use one Blood library per firmware image. To combine the example with Tinta, add the function and its symbol declarations to the `paper` package. Review the [stack and TLS requirements](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/targets.md#esp32-s3-static-libraries) before installing a custom build.

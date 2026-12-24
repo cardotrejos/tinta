@@ -46,5 +46,5 @@ int main(void) {
         assert(paper_code(buf,15000,1,i)==1);
         assert(paper_code(buf,30000,2,i)==1);
     }
-    puts("Cabecera, perfiles, relevo de las 06:00, foco y dígitos OK");
+    puts("Header, profiles, 06:00 rollover, focus and digits OK");
 }

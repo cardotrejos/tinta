@@ -21,11 +21,11 @@ struct PageTools: View {
             #endif
             if studio.profile == .color {
                 VStack(alignment: .leading, spacing: 5) {
-                    Toggle("Fijar en el NOTE4C", isOn: $studio.pin)
+                    Toggle("Pin on NOTE4C", isOn: $studio.pin)
                         .toggleStyle(.switch)
                         .accessibilityIdentifier("pin-print")
-                    Text(studio.pin ? "Quedará fija hasta que la cambies." :
-                        "La próxima lámina llegará a las 6 de la mañana.")
+                    Text(studio.pin ? "This page stays until you change it." :
+                        "The next print arrives at 6 a.m.")
                         .studioHint()
                 }
             }
@@ -42,8 +42,8 @@ struct TargetSelector: View {
     @Bindable var studio: Studio
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Destino").font(.headline)
-            Picker("Destino", selection: Binding(get: { studio.profile }, set: { studio.chooseProfile($0) })) {
+            Text("Destination").font(.headline)
+            Picker("Destination", selection: Binding(get: { studio.profile }, set: { studio.chooseProfile($0) })) {
                 ForEach(Profile.allCases) { profile in
                     Text("\(profile.model) · \(profile.title)").tag(profile)
                 }
@@ -64,14 +64,14 @@ private struct Priorities: View {
     @FocusState private var field: Int?
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
-            Text("Encabezado").font(.headline)
-            TextField("Nombre del día", text: $studio.focus.title)
+            Text("Heading").font(.headline)
+            TextField("Page title", text: $studio.focus.title)
                 .textFieldStyle(.roundedBorder).accessibilityIdentifier("focus-title")
                 .focused($field, equals: -1).onSubmit { field = 0 }
         }
 
         VStack(alignment: .leading, spacing: 12) {
-            Text("Tres prioridades").font(.headline)
+            Text("Three priorities").font(.headline)
             ForEach(0..<3, id:\.self) { index in
                 HStack(spacing: 8) {
                     Button { studio.check(index) } label: {
@@ -79,10 +79,10 @@ private struct Priorities: View {
                             .font(.title3).hitTarget()
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Probar prioridad \(index+1)")
-                    .accessibilityValue(studio.timer.checked & (1 << index) != 0 ? "Hecha" : "Pendiente")
+                    .accessibilityLabel("Preview priority \(index+1)")
+                    .accessibilityValue(studio.timer.checked & (1 << index) != 0 ? "Complete" : "Open")
                     .accessibilityIdentifier("check-\(index)")
-                    TextField("Prioridad \(index+1)", text: $studio.focus.tasks[index], axis: .vertical)
+                    TextField("Priority \(index+1)", text: $studio.focus.tasks[index], axis: .vertical)
                         .textFieldStyle(.roundedBorder)
                         .lineLimit(1...3)
                         .focused($field, equals: index)
@@ -91,7 +91,7 @@ private struct Priorities: View {
             }
         }
         VStack(alignment: .leading, spacing: 8) {
-            Text("Duración del bloque").font(.headline)
+            Text("Block length").font(.headline)
             Stepper(value: $studio.focus.minutes, in: 1...90) {
                 Text("\(studio.focus.minutes) min").monospacedDigit()
             }.accessibilityIdentifier("minutes")
@@ -100,7 +100,7 @@ private struct Priorities: View {
                 VStack(alignment: .leading, spacing: 6) { durations }
             }
         }
-        Text("La prueba se queda aquí. Al enviar prioridades nuevas, el NOTE4 arranca con el contador en pausa.")
+        Text("Try the timer here. When you send new priorities, the NOTE4 starts with the timer paused.")
             .studioHint()
     }
 
@@ -120,7 +120,7 @@ private struct Priorities: View {
                 .hitTarget()
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(value) minutos")
+            .accessibilityLabel("\(value) minutes")
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("minutes-\(value)")
         }
@@ -133,12 +133,12 @@ private struct PrintTools: View {
         VStack(alignment: .leading, spacing: 10) {
             ViewThatFits(in: .horizontal) {
                 HStack {
-                    Text("Colección").font(.headline)
+                    Text("Collection").font(.headline)
                     Spacer(minLength: 8)
                     today
                 }
                 VStack(alignment: .leading) {
-                    Text("Colección").font(.headline)
+                    Text("Collection").font(.headline)
                     today
                 }
             }
@@ -147,19 +147,19 @@ private struct PrintTools: View {
                 Text(studio.printPage.title).font(.title3.weight(.semibold))
                 Spacer(minLength: 4)
                 if studio.printPage.edition == Almanac.index() {
-                    Text("Hoy").foregroundStyle(Color.tintaDetail).font(.callout)
+                    Text("Today").foregroundStyle(Color.tintaDetail).font(.callout)
                 }
             }
         }
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Frase").font(.headline)
+                Text("Caption").font(.headline)
                 Spacer(minLength: 8)
                 if studio.printPage.body != Almanac.entries[studio.printPage.edition].line {
-                    Button("Restaurar") { studio.restorePhrase() }.hitTarget()
+                    Button("Reset") { studio.restorePhrase() }.hitTarget()
                 }
             }
-            TextField("Una frase para esta lámina", text: $studio.printPage.body, axis: .vertical)
+            TextField("A line for this print", text: $studio.printPage.body, axis: .vertical)
                 .textFieldStyle(.roundedBorder)
                 .lineLimit(2...5)
                 .accessibilityIdentifier("phrase")
@@ -169,7 +169,7 @@ private struct PrintTools: View {
     private var today: some View {
         Group {
             if studio.printPage.edition != Almanac.index() {
-                Button("Ir a hoy") { studio.choosePrint(Almanac.index()) }.hitTarget()
+                Button("Today") { studio.choosePrint(Almanac.index()) }.hitTarget()
             }
         }
     }
@@ -197,7 +197,7 @@ private struct PrintStrip: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(Almanac.entries[i].name)
-                        .accessibilityValue("\(i+1) de \(Almanac.entries.count)")
+                        .accessibilityValue("\(i+1) of \(Almanac.entries.count)")
                         .accessibilityAddTraits(selected ? .isSelected : [])
                         .accessibilityIdentifier("plate-\(i)")
                         .id(i)
@@ -237,17 +237,17 @@ private struct NoteTools: View {
     @Bindable var studio: Studio
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Título").font(.headline)
-            TextField("Título de la nota", text: $studio.note.title).textFieldStyle(.roundedBorder)
+            Text("Title").font(.headline)
+            TextField("Note title", text: $studio.note.title).textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("note-title")
         }
         VStack(alignment: .leading, spacing: 10) {
-            Text("Mensaje").font(.headline)
-            TextField("Lo que quieres recordar", text: $studio.note.body, axis: .vertical)
+            Text("Message").font(.headline)
+            TextField("What you want to remember", text: $studio.note.body, axis: .vertical)
                 .lineLimit(4...9)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("note-body")
-            Text("El texto se ajusta al espacio de la pantalla mientras escribes.").studioHint()
+            Text("Text adjusts to fit the display as you type.").studioHint()
         }
     }
 }
@@ -260,26 +260,26 @@ private struct PhotoTools: View {
     #endif
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Imagen").font(.headline)
+            Text("Image").font(.headline)
             #if os(iOS)
             PhotosPicker(selection: $selection, matching: .images) {
-                Label("Elegir una foto", systemImage: "photo.on.rectangle").frame(minHeight: 44)
+                Label("Choose a photo", systemImage: "photo.on.rectangle").frame(minHeight: 44)
             }
             .task(id: selection) {
                 guard let selection else { return }
                 do {
                     guard let data = try await selection.loadTransferable(type: Data.self) else {
-                        throw InkError.invalid("Elige otra imagen.")
+                        throw InkError.invalid("Choose another image.")
                     }
                     try Task.checkCancellation()
-                    guard data.count <= 30_000_000 else { throw InkError.invalid("Elige una foto de menos de 30 MB.") }
+                    guard data.count <= 30_000_000 else { throw InkError.invalid("Choose a photo under 30 MB.") }
                     studio.photo.photo = data
                 } catch is CancellationError { return }
                 catch { studio.problem = error.localizedDescription }
             }
             #endif
             Button { showImport = true } label: {
-                Label("Abrir archivo…", systemImage: "folder").hitTarget()
+                Label("Open file…", systemImage: "folder").hitTarget()
             }.accessibilityIdentifier("photo-file")
             .fileImporter(isPresented: $showImport, allowedContentTypes: [.image]) { result in
                 do {
@@ -287,13 +287,13 @@ private struct PhotoTools: View {
                     let scope = url.startAccessingSecurityScopedResource()
                     defer { if scope { url.stopAccessingSecurityScopedResource() } }
                     let n = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-                    guard n <= 30_000_000 else { throw InkError.invalid("Elige una foto de menos de 30 MB.") }
+                    guard n <= 30_000_000 else { throw InkError.invalid("Choose a photo under 30 MB.") }
                     studio.photo.photo = try Data(contentsOf: url, options: .mappedIfSafe)
                 } catch CocoaError.userCancelled { }
                 catch { studio.problem = error.localizedDescription }
             }
             if studio.photo.photo != nil {
-                Button("Quitar foto") {
+                Button("Remove photo") {
                     studio.photo.photo = nil
                     #if os(iOS)
                     selection = nil
@@ -302,13 +302,13 @@ private struct PhotoTools: View {
             }
         }
         VStack(alignment: .leading, spacing: 11) {
-            Text("Ajustes de impresión").font(.headline)
-            Picker("Encuadre", selection: $studio.photo.fill) {
-                Text("Ajustar").tag(false)
-                Text("Llenar").tag(true)
+            Text("Print settings").font(.headline)
+            Picker("Framing", selection: $studio.photo.fill) {
+                Text("Fit").tag(false)
+                Text("Fill").tag(true)
             }.pickerStyle(.segmented).tint(.tintaAction)
-            Toggle("Tramado", isOn: $studio.photo.dither).toggleStyle(.switch)
-            Text("El tramado combina puntos de tinta para recuperar detalle en las sombras.").studioHint()
+            Toggle("Dithering", isOn: $studio.photo.dither).toggleStyle(.switch)
+            Text("Dithering mixes tiny dots of ink to bring out detail in shadows.").studioHint()
         }
     }
 }

@@ -19,7 +19,7 @@ public struct Focus: Equatable, Sendable {
                 sessions: Int, running: Bool) throws {
         guard (1...90).contains(minutes), (0...2).contains(selected), checked <= 7,
               (0...(minutes*60)).contains(remaining), (0...99).contains(sessions),
-              remaining > 0 || !running else { throw InkError.invalid("Estado de foco no válido.") }
+              remaining > 0 || !running else { throw InkError.invalid("Invalid focus state.") }
         self.minutes = minutes
         word = UInt32(remaining) | UInt32(selected) << 13 | UInt32(checked) << 15
         word |= UInt32(sessions) << 18 | (running ? 1 << 25 : 0)
@@ -41,7 +41,7 @@ public struct Focus: Equatable, Sendable {
         var bytes = base.bytes
         guard base.panel == .note4, paper_draw(&bytes, 15000, word, UInt32(minutes)) == 1,
               engine_last_trap_code() == 0 else {
-            throw InkError.invalid("El foco interactivo requiere el modo monocromo.")
+            throw InkError.invalid("Interactive focus requires black and white.")
         }
         return try Frame(panel: .note4, packed: bytes)
     }
@@ -72,10 +72,10 @@ public struct Scene: Equatable, Codable, Sendable {
         self.dither = dither
     }
 
-    public static let focus = Scene(.focus, title: "Mis prioridades", tasks: [
-        "Terminar lo importante", "Hacer una pausa sin pantallas", "Preparar el primer paso de mañana"
+    public static let focus = Scene(.focus, title: "My priorities", tasks: [
+        "Finish what matters most", "Take a screen-free break", "Plan tomorrow’s first step"
     ])
-    public static let note = Scene(.note, title: "Una idea", body: "¿Qué harías hoy si tuvieras una hora sin interrupciones?")
+    public static let note = Scene(.note, title: "One idea", body: "What would you do with an uninterrupted hour today?")
     public static func artwork(_ index: Int) -> Scene {
         let n = Almanac.wrap(index)
         let entry = Almanac.entries[n]
@@ -86,18 +86,18 @@ public struct Scene: Equatable, Codable, Sendable {
     public func pixels(for profile: Profile) throws -> [UInt8] {
         guard title.count <= 100, body.count <= 300, tasks.allSatisfy({ $0.count <= 100 }),
               (1...90).contains(minutes), (0..<Almanac.entries.count).contains(edition)
-        else { throw InkError.invalid("El contenido excede los límites de la plantilla.") }
+        else { throw InkError.invalid("This content is too long for the template.") }
         let sheet = try Sheet()
         switch kind {
         case .focus:
             guard profile == .mono, tasks.count == 3 else {
-                throw InkError.invalid("Usa tres prioridades y el modo blanco y negro de NOTE4.")
+                throw InkError.invalid("Use three priorities and the black-and-white NOTE4 profile.")
             }
             try sheet.focus(self)
         case .print: try sheet.printScene(self, profile)
         case .note: try sheet.note(self, profile)
         case .photo:
-            guard let photo else { throw InkError.invalid("Elige una foto para ver cómo queda.") }
+            guard let photo else { throw InkError.invalid("Choose a photo to preview it.") }
             try sheet.photo(photo, fill: fill)
         }
         return sheet.bytes()
@@ -118,8 +118,8 @@ public struct Scene: Equatable, Codable, Sendable {
         let sheet = try Sheet()
         sheet.fill(0,0,400,66, .black)
         sheet.lineText("TINTA   /   BLUETOOTH", 25, 42, 21, "HelveticaNeue-Bold", .white)
-        sheet.lineText("Escribe este código en tu teléfono", 25, 226, 20, "HelveticaNeue-Bold")
-        sheet.lineText("Pulsa el botón central para cancelar.", 25, 261, 17)
+        sheet.lineText("Enter this code on your device", 25, 226, 20, "HelveticaNeue-Bold")
+        sheet.lineText("Press the center button to cancel.", 25, 261, 17)
         return try Frame(panel: profile.panel, rgba: sheet.bytes())
     }
 }
@@ -142,7 +142,7 @@ final class Sheet {
     init() throws {
         guard let ctx = CGContext(data: nil, width: 400, height: 300, bitsPerComponent: 8, bytesPerRow: 1600,
                                   space: Raster.rgb, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { throw InkError.invalid("No se pudo reservar el lienzo.") }
+        else { throw InkError.invalid("Could not allocate the drawing surface.") }
         c = ctx
         c.translateBy(x: 0, y: 300)
         c.scaleBy(x: 1, y: -1)
@@ -208,7 +208,33 @@ final class Sheet {
                 return
             }
         }
-        throw InkError.invalid("Acorta «\(String(text.prefix(18)))…» para que quepa en la pantalla.")
+        throw InkError.invalid("Shorten “\(String(text.prefix(18)))…” to fit the screen.")
+    }
+
+    // The two-line captions sit directly below the print. Choose the break by
+    // actual type width so a wide first line doesn't leave a one-word ending.
+    func balancedPair(_ words: [Substring], width: CGFloat, size: CGFloat, font: String) -> [String]? {
+        guard words.count > 1 else { return nil }
+        var best: [String]?
+        var cost = CGFloat.infinity
+        let weakEnds: Set<String> = ["a", "an", "the", "to", "of", "for", "and", "with", "your", "next", "first"]
+        for split in 1..<words.count {
+            let first = words[..<split].joined(separator: " ")
+            let left = measure(first, size, font)
+            if left > width { break }
+            let second = words[split...].joined(separator: " ")
+            let right = measure(second, size, font)
+            guard right <= width else { continue }
+            let singleWord = split == 1 || split == words.count - 1
+            let weak = weakEnds.contains(words[split - 1].lowercased())
+            let imbalance = left < right ? (right - left) * 1.3 : left - right
+            let score = imbalance + (singleWord ? width : 0) + (weak ? size * 3 : 0)
+            if score < cost {
+                cost = score
+                best = [first, second]
+            }
+        }
+        return best
     }
 
     func paragraph(_ text: String, in area: CGRect, size: Int, minimum: Int, font: String) throws {
@@ -228,26 +254,29 @@ final class Sheet {
             rows.append(line)
             let height = sz + (sz + 4) * CGFloat(rows.count - 1)
             guard height <= area.height, rows.allSatisfy({ measure($0,sz,font) <= area.width }) else { continue }
+            if rows.count == 2, let pair = balancedPair(chunks, width: area.width, size: sz, font: font) {
+                rows = pair
+            }
             let start = area.midY - height/2 + sz * 0.8
             for (idx, row) in rows.enumerated() {
                 lineText(row,area.minX,(start + CGFloat(idx) * (sz + 4)).rounded(),sz,font)
             }
             return
         }
-        throw InkError.invalid("El texto es demasiado largo para esta tarjeta. Prueba con una frase más corta.")
+        throw InkError.invalid("This text won’t fit. Try a shorter sentence.")
     }
     func focus(_ scene: Scene) throws {
         try fitted(scene.title,20,33,354,26,18)
         fill(18,43,364,2,.black)
         lineText("min",140,115,18,"HelveticaNeue-Bold")
-        lineText("BLOQUES",215,74,17,"HelveticaNeue-Bold")
+        lineText("BLOCKS",215,74,17,"HelveticaNeue-Bold")
         fill(18,130,364,2,.black)
         for (i,task) in scene.tasks.enumerated() {
             try fitted(task,56,164+CGFloat(i)*43,315,20,14,"HelveticaNeue-Medium")
         }
         fill(18,266,364,2,.black)
-        lineText("Pulsar  ·  iniciar / pausa",20,288,14,"HelveticaNeue-Medium")
-        lineText("Mantener  ·  hecho",246,288,14,"HelveticaNeue-Medium")
+        lineText("Press  ·  start / pause",20,288,14,"HelveticaNeue-Medium")
+        lineText("Hold  ·  mark done",246,288,14,"HelveticaNeue-Medium")
     }
     func note(_ scene: Scene, _ profile: Profile) throws {
         let accent: Ink = profile == .color ? .red : .black
@@ -262,7 +291,7 @@ final class Sheet {
             kCGImageSourceCreateThumbnailWithTransform:true, kCGImageSourceThumbnailMaxPixelSize:1600]
         guard data.count <= 30_000_000, let src = CGImageSourceCreateWithData(data as CFData,nil),
               let thumb = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary) else {
-            throw InkError.invalid("Elige una foto válida de menos de 30 MB.")
+            throw InkError.invalid("Choose a valid photo under 30 MB.")
         }
         let sx = 400 / CGFloat(thumb.width), sy = 300 / CGFloat(thumb.height)
         let scale = fill ? max(sx,sy) : min(sx,sy)

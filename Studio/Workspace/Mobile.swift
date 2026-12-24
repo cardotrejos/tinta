@@ -16,17 +16,17 @@ struct Mobile: View {
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
                             Button { studio.sheet = .manual } label: {
-                                Label("Guía de botones", systemImage: "questionmark.circle")
+                                Label("Button guide", systemImage: "questionmark.circle")
                             }.accessibilityIdentifier("instructions")
                         }
                         ToolbarItem(placement: .topBarTrailing) {
                             Button { studio.export() } label: {
-                                Label("Guardar PNG", systemImage: "square.and.arrow.up")
+                                Label("Save PNG", systemImage: "square.and.arrow.up")
                             }
                             .disabled(!studio.canSend)
                         }
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button("Enviar") { studio.wireless() }
+                            Button("Send") { studio.wireless() }
                                 .fontWeight(.semibold)
                                 .accessibilityIdentifier("send-page")
                                 .disabled(!studio.canSend)
@@ -70,7 +70,7 @@ private struct MobilePage: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Listo") {
+                Button("Done") {
                     UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder),
                                                     to: nil, from: nil, for: nil)
                 }
@@ -91,7 +91,7 @@ private struct MobilePage: View {
             DeliveryStatus(studio: studio)
             PageTools(studio: studio)
             Button { studio.wireless() } label: {
-                Label("Enviar a \(studio.profile.model)", systemImage: "antenna.radiowaves.left.and.right")
+                Label("Send to \(studio.profile.model)", systemImage: "antenna.radiowaves.left.and.right")
                     .frame(maxWidth: .infinity, minHeight: 34)
             }.buttonStyle(.borderedProminent).tint(.tintaAction).foregroundStyle(.white)
                 .controlSize(.large)

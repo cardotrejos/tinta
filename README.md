@@ -1,72 +1,81 @@
 # Tinta
 
-**Tres prioridades en el NOTE4. Una lámina nueva cada mañana en el NOTE4C.** Prepara las páginas en el Mac o el iPhone. Los botones, el reloj y la colección funcionan en la pantalla aunque cierres la app.
+**Three priorities on your desk. A new print every morning.** Tinta is an e-paper development kit for the ZecTrix NOTE4 and NOTE4C. A [Blood](https://blood-lang.org/) engine runs on the Mac, iOS and the ESP32-S3 inside each display. The timer, buttons and daily collection keep working when you close the app.
 
-[English quick start](docs/quickstart.md) · [Instalación](docs/instalacion.md) · [Kit y protocolo](docs/kit.md) · [Pruebas con hardware](docs/pruebas.md) · [Diseño](DESIGN.md) · [Blood para ESP32-S3](https://github.com/cardotrejos/blood-esp32/pull/1)
+[Quick start](docs/quickstart.md) · [Installation and recovery](docs/installation.md) · [Build with TintaKit](docs/kit.md) · [Hardware tests](docs/hardware.md) · [Design](DESIGN.md) · [Blood compiler PR](https://github.com/cardotrejos/blood-esp32/pull/1)
 
-| NOTE4 · Foco | NOTE4C · Almanaque |
+| NOTE4 · Focus | NOTE4C · Almanac |
 | --- | --- |
-| ![Tres prioridades y un bloque de 25 minutos](docs/media/note4.png) | ![Cordillera con la frase «Hoy basta con llegar hasta la próxima curva»](docs/media/note4c.png) |
-| Pulsa el botón central para iniciar o pausar. Mantenlo un segundo para marcar la tarea. | La lámina cambia a las 06:00 del reloj local. Los botones laterales recorren la colección. |
+| ![My priorities, a 25-minute timer and three tasks](docs/media/note4.png) | ![Ridgeline, a four-ink mountain print with the line “Today, the next bend is far enough.”](docs/media/note4c.png) |
+| Press the center button to start or pause. Hold it for one second to check off a task. | The print changes at 6 a.m. local time. Use the side buttons to browse all 32 prints. |
 
-Las dos imágenes son lecturas por USB de las páginas que confirmamos en los paneles físicos de 400 × 300 píxeles. Mira cómo [Cordillera da paso a Lado A a las seis](docs/pruebas.md#el-cambio-de-las-seis).
+These are the actual 400 × 300 frames read back over USB. See [how Ridgeline gives way to Side A at 6 a.m.](docs/hardware.md#the-6-am-page-turn).
 
-## El mismo motor en la mesa y en el bolsillo
+## Try Blood without a board
 
-[Engine](Engine) se compila con Blood para Apple Silicon, iOS y el Xtensa LX7. Decide cuándo cambiar de lámina, ejecuta el temporizador, dibuja los dígitos y comprueba cada cabecera antes de aceptar la página. [Core](Core) convierte la imagen en píxeles de 1, 2 o 4 bits en el dispositivo Apple. [ZeroKit](https://github.com/OskarGroth/ZeroKit) y Metal presentan esos píxeles y reconocen los toques sobre la página. Los formularios y menús son nativos de SwiftUI.
-
-En el ESP32-S3 usamos [ESP-IDF](Firmware) para el arranque, los periféricos, el almacenamiento, el transporte y los controladores de tinta. El [fork experimental de Blood](https://github.com/cardotrejos/blood-esp32) genera objetos ELF32 nativos que se enlazan con el firmware.
-
-![Editor Tinta en macOS con los dos dispositivos conectados por USB](docs/media/mac.png)
-
-## Probar el editor sin una placa
-
-En un Mac con Apple Silicon, instala las [herramientas de desarrollo](docs/instalacion.md#mac). La primera ejecución descarga las dependencias en este checkout, crea los XCFrameworks y genera el proyecto de Xcode.
+On an Apple Silicon Mac with the Apple command line tools, Git and curl, run the [ESP Timer example](Examples/Uptime). The first run downloads the pinned toolchains and builds the compiler. Subsequent runs reuse the local cache.
 
 ```sh
 git clone https://github.com/cardotrejos/tinta.git
 cd tinta
+./scripts/native.sh --example
+```
+
+One [Blood function](Examples/Uptime/uptime.blood) takes a preview time on the Mac and calls `esp_timer_get_time` on the ESP32-S3. The script runs its host tests and emits an Xtensa static library and C header. It never opens a serial port.
+
+## Try the editor
+
+Install the [Mac build tools](docs/installation.md#mac), then run this command from the checkout.
+
+```sh
 ./script/build_and_run.sh --verify
 ```
 
-También puedes generar páginas desde la terminal sin abrir el editor.
+![Tinta on macOS showing the Ridgeline print, the collection and two displays connected over USB](docs/media/mac.png)
+
+Use **Focus** for a timer and three priorities, **Almanac** for daily art, **Note** for a reminder or **Photo** for a picture. Click the right half of a print to turn the page. Try the timer and check off tasks in the preview. **Send** updates the chosen display. **Export PNG** saves an image locally.
+
+<p align="center">
+  <img src="docs/media/iphone.png" alt="Focus editor on iPhone" width="233">
+  <img src="docs/media/ipad.png" alt="Almanac editor on iPad" width="413">
+</p>
+
+You can also render the included scenes from the terminal.
 
 ```sh
 ./scripts/prepare.sh
 cd Kit
 swift run tinta assets ../build/assets
-swift run tinta render ../build/assets/focus.json note4 ../build/prioridades
-swift run tinta render ../build/assets/print.json note4c ../build/cordillera
+swift run tinta render ../build/assets/focus.json note4 ../build/priorities
+swift run tinta render ../build/assets/print.json note4c ../build/ridgeline
 ```
 
-Elige **Foco**, **Almanaque**, **Nota** o **Foto**. Toca la mitad derecha de la ilustración para avanzar. En Foco, prueba el reloj y marca tareas en la vista previa. **Enviar** lleva la página al panel. El botón de exportar guarda un PNG sin modificar el dispositivo.
+## Connect your displays
 
-<p align="center">
-  <img src="docs/media/iphone.png" alt="Editor de foco en iPhone" width="233">
-  <img src="docs/media/ipad.png" alt="Editor de almanaque en iPad" width="413">
-</p>
+**Read the [installation and recovery guide](docs/installation.md#displays) before flashing.** The installer requires two identical factory backups and checks the board and spare slot. Building the app or firmware never writes to a display.
 
-## Conectar las pantallas
+- **Mac over USB** — Tinta identifies the board from its local backup, sends a page and reads it back for comparison. Press ⌘R to see the live frame and use the display buttons from your Mac.
+- **Mac or iOS over Bluetooth LE** — Hold the up button for two seconds. Find the display from Tinta and enter the six digits in the system pairing dialog. Wait for the display to confirm the page after refreshing.
+- **Offline** — The NOTE4 supports blocks of 1–90 minutes. The NOTE4C includes 32 original captions and variations on eight illustrations. Pin an image or let the next print arrive in the morning.
 
-- **Mac por USB**. La app comprueba el modelo con el respaldo local, envía la página y lee la imagen para verificarla. Con ⌘R puedes ver lo que conserva el dispositivo y manejar sus botones desde el Mac.
-- **Mac o iOS por Bluetooth**. Mantén pulsado subir dos segundos. Busca el equipo desde Tinta y escribe el código en el diálogo del sistema. El panel confirma el CRC32 después de guardar y pintar.
-- **Sin conexión**. El NOTE4 conserva tres prioridades y bloques de 1 a 90 minutos. El NOTE4C lleva 32 láminas con frases originales sobre ocho motivos. Puedes fijar una página o volver a la edición del día.
+Tinta is an independent, experimental project. We tested two physical boards over USB and Bluetooth LE from a Mac. The iPhone and iPad tests used simulators. Bluetooth from a physical iPhone remains unverified. Read the [test report](docs/hardware.md) for the hardware revisions, results and remaining limits.
 
-Este firmware es experimental e independiente de ZecTrix. Probamos USB y Bluetooth desde un Mac con dos dispositivos físicos. Probamos la app de iPhone y iPad en simuladores. La radio de un iPhone físico sigue pendiente de validación. Para instalar, usa la [guía con doble respaldo y retorno al firmware de fábrica](docs/instalacion.md#pantallas). La compilación por sí sola nunca escribe en una placa.
+## Build with the kit
 
-## Desarrollar con Tinta
+| Component | What it does |
+| --- | --- |
+| [Engine](Engine) | Blood manages focus state, button actions, the daily print, pixel overlays and packet validation on both Apple and Xtensa. |
+| [Core](Core) | Blood packs 1-, 2- and 4-bit images on Apple devices. |
+| [TintaKit](Kit/Sources/TintaKit) | Swift composes scenes and handles USB and Bluetooth transfers. Start with [a small Swift example](docs/kit.md). |
+| [Studio](Studio) | SwiftUI provides native controls. [ZeroKit](https://github.com/OskarGroth/ZeroKit) and Metal display the packed page and track taps on it. |
+| [Firmware](Firmware) | ESP-IDF handles startup, peripherals, storage, communications and panel drivers. The [Blood fork](https://github.com/cardotrejos/blood-esp32) generates native ELF32 Xtensa objects for the firmware link. |
 
 ```sh
-./scripts/check.sh          # Blood, Swift y el adaptador C sin dispositivos
-./scripts/check.sh --usb    # añade 100 comparaciones por placa, sin repintar
-./scripts/native.sh         # compila la biblioteca para ESP32-S3
-./scripts/native.sh --example  # prueba un ejemplo corto de Blood con ESP Timer
+./scripts/check.sh          # Blood, Swift and the C protocol adapter
+./scripts/check.sh --usb    # 100 extra comparisons per connected board, in RAM
+./scripts/native.sh         # Build the display engine for ESP32-S3
 ```
 
-Para empezar en Blood, abre [el ejemplo de ESP Timer](Examples/Uptime). Muestra cómo reservar una llamada a ESP-IDF para la placa y probar la misma función en el Mac.
+## License
 
-[TintaKit](Kit/Sources/TintaKit) se puede usar sin el editor. Empieza por [un ejemplo de Swift y el formato por cable](docs/kit.md). Para añadir un panel, define su paleta y empaquetado, y proporciona un controlador compatible con su electrónica.
-
-## Licencia
-
-El código propio se distribuye bajo [MIT](LICENSE). Consulta las [atribuciones y dependencias](NOTICE.md). El desarrollo contó con asistencia de Codex.
+Original code, illustrations and captions are available under the [MIT license](LICENSE). See [third-party notices](NOTICE.md) for the dependencies. Developed with assistance from Codex.

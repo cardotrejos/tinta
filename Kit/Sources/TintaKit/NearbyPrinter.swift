@@ -82,7 +82,7 @@ public final class NearbyPrinter: NSObject {
         timeout?.cancel()
         timeout = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
-            self?.finish(.failed("Tiempo agotado. Reabre Bluetooth en la pantalla y vuelve a buscar."))
+            self?.finish(.failed("Connection timed out. Turn Bluetooth back on at the display and search again."))
         }
     }
 
@@ -127,15 +127,15 @@ extension NearbyPrinter: @preconcurrency CBCentralManagerDelegate {
         guard manager === central, let job else { return }
         switch manager.state {
         case .unknown, .resetting: break
-        case .unauthorized: finish(.failed("Permite el uso de Bluetooth en Privacidad y seguridad."))
-        case .unsupported: finish(.failed("Este equipo no dispone de Bluetooth LE."))
-        case .poweredOff: finish(.failed("Activa Bluetooth para conectar la pantalla."))
+        case .unauthorized: finish(.failed("Allow Bluetooth access in Privacy & Security."))
+        case .unsupported: finish(.failed("This device does not support Bluetooth LE."))
+        case .poweredOff: finish(.failed("Turn on Bluetooth to connect to the display."))
         case .poweredOn:
             if phase == .scanning {
                 let service = CBUUID(string: RadioTransfer.service(for: job.profile))
                 manager.scanForPeripherals(withServices: [service])
             }
-        @unknown default: finish(.failed("Bluetooth no está disponible."))
+        @unknown default: finish(.failed("Bluetooth is unavailable."))
         }
     }
 
@@ -154,13 +154,13 @@ extension NearbyPrinter: @preconcurrency CBCentralManagerDelegate {
 
     public func centralManager(_ manager: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         guard manager === central, peripheral === peer else { return }
-        finish(.failed("No se pudo establecer la conexión. Vuelve a buscar la pantalla."))
+        finish(.failed("Could not connect. Search for the display again."))
     }
 
     public func centralManager(_ manager: CBCentralManager, didDisconnectPeripheral peripheral: CBPeripheral,
                                error: Error?) {
         guard manager === central, peripheral === peer else { return }
-        finish(.failed("Se perdió la conexión antes de confirmar la página."))
+        finish(.failed("Disconnected before the display confirmed the page."))
     }
 }
 
@@ -169,7 +169,7 @@ extension NearbyPrinter: @preconcurrency CBPeripheralDelegate {
         guard peripheral === peer, let job else { return }
         let expected = CBUUID(string: RadioTransfer.service(for: job.profile))
         guard error == nil, let service = peripheral.services?.first(where: { $0.uuid == expected }) else {
-            finish(.failed("El dispositivo no ofrece el servicio de Tinta."))
+            finish(.failed("The device does not provide the Tinta service."))
             return
         }
         peripheral.discoverCharacteristics([CBUUID(string: RadioTransfer.characteristic)], for: service)
@@ -181,7 +181,7 @@ extension NearbyPrinter: @preconcurrency CBPeripheralDelegate {
         guard error == nil,
               let c = service.characteristics?.first(where: { $0.uuid == CBUUID(string: RadioTransfer.characteristic) }),
               c.properties.contains([.read,.write]) else {
-            finish(.failed("La pantalla no ofrece el canal de lectura y escritura."))
+            finish(.failed("The display has no read/write channel."))
             return
         }
         do {
@@ -199,7 +199,7 @@ extension NearbyPrinter: @preconcurrency CBPeripheralDelegate {
                            error: Error?) {
         guard peer === peripheral, characteristic === channel else { return }
         guard error == nil, let value = characteristic.value else {
-            finish(.failed("No llegó la confirmación de la pantalla."))
+            finish(.failed("The display did not confirm the page."))
             return
         }
         advance { try $0.read(value) }
@@ -209,7 +209,7 @@ extension NearbyPrinter: @preconcurrency CBPeripheralDelegate {
                            error: Error?) {
         guard peer === peripheral, characteristic === channel else { return }
         if let error {
-            finish(.failed("No se confirmó la escritura. \(error.localizedDescription)"))
+            finish(.failed("Write unconfirmed. \(error.localizedDescription)"))
             return
         }
         advance { try $0.didWrite() }

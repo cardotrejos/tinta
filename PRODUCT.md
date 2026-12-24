@@ -4,39 +4,39 @@
 
 ios
 
-También hay una app nativa de macOS para Apple Silicon, una CLI y dos superficies de tinta electrónica de 400 × 300 píxeles.
+Tinta also ships as a native macOS app for Apple Silicon, a command-line tool and firmware for two 400 × 300 e-paper displays.
 
 ## Stack
 
-SwiftUI estructura el editor. ZeroKit compone la página con Metal. TintaKit prepara el contenido y verifica la entrega. El mismo código Blood dibuja el temporizador en Apple Silicon y en el ESP32-S3. ESP-IDF conecta botones, reloj, memoria, USB, Bluetooth y panel.
+SwiftUI organizes the editor. ZeroKit presents the page through Metal. TintaKit prepares the content and verifies delivery. The same Blood code draws the timer on Apple Silicon and ESP32-S3. ESP-IDF connects the buttons, clock, storage, USB, Bluetooth and panel.
 
 ## Users
 
-Personas que quieren tener una prioridad a la vista al trabajar y encontrar una ilustración distinta al empezar el día. Quienes construyen sus propias pantallas pueden usar el motor y el protocolo por separado.
+People who want one clear priority in view while working and a new illustration at the start of the day. Developers building their own displays can use the engine and protocol separately.
 
 ## Product Purpose
 
-Preparar tres prioridades y una sesión de foco en el NOTE4. Elegir una lámina o dejar que el NOTE4C cambie de obra y frase por la mañana. Después de enviar la página, ambos deben poder seguir funcionando sin abrir la app.
+Set three priorities and a focus block on the NOTE4. Choose a print on the NOTE4C or let a new illustration and line arrive each morning. Both displays work after the app closes.
 
 ## Operating Context
 
-En el escritorio, el Mac dispone de USB y puede recuperar la imagen guardada. Desde el teléfono, la conexión Bluetooth se abre expresamente en la pantalla. La escritura y el refresco de tinta son pasos distintos. La tinta de color tarda unos veinte segundos en cambiar.
+A Mac can read a saved page over USB. Bluetooth starts on the display when the user asks for it. Transferring bytes and refreshing the panel are distinct steps. The four-ink panel takes about 20 seconds to change.
 
 ## Capabilities and Constraints
 
-La página del NOTE4 usa uno o cuatro bits por píxel. El foco interactivo usa uno. El NOTE4C dispone de negro, blanco, rojo y amarillo. Nunca se debe presentar una previsualización como una lectura de la pantalla. Un dibujo demasiado grande debe poder corregirse antes del envío.
+The NOTE4 uses 1 or 4 bits per pixel. Interactive focus uses 1 bit. The NOTE4C supports black, white, red and yellow. Identify whether each image is an editor preview or a live readback. Let users correct oversized content before sending.
 
 ## Brand Commitments
 
-Preservar el contraste de la página de prioridades y las ilustraciones en cuatro tintas. Usar español directo, símbolos nativos y una jerarquía que deje el protagonismo a la página. El rojo de la impresión identifica la acción principal.
+Keep the priorities high in contrast and the prints faithful to the four available inks. Use plain English, native symbols and a layout that puts the page first. The main action uses a dark red with white lettering.
 
 ## Evidence on Hand
 
-Las [prioridades](docs/media/note4.png) y la [lámina del día](docs/media/note4c.png) son lecturas USB reales, comprobadas visualmente en las dos pantallas.
+The [focus page](docs/media/note4.png) and [daily print](docs/media/note4c.png) are digital frames read from the physical boards over USB. See the [hardware report](docs/hardware.md) for how we checked them.
 
 ## Product Principles
 
-- La edición se queda en el dispositivo Apple hasta que se decida enviar.
-- Mostrar el destino antes de tocar el panel.
-- Distinguir entre elegir, transferir, pintar y confirmar.
-- Compartir el código y los ejemplos sin compartir los datos personales de la placa.
+- Keep drafts local until the user sends them.
+- Show the destination before changing the display.
+- Distinguish selection, transfer, refresh and confirmation.
+- Publish the examples while keeping board-specific data private.

@@ -9,10 +9,10 @@ enum Editor: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .focus: "Foco"
-        case .almanac: "Almanaque"
-        case .note: "Nota"
-        case .photo: "Foto"
+        case .focus: "Focus"
+        case .almanac: "Almanac"
+        case .note: "Note"
+        case .photo: "Photo"
         }
     }
     var symbol: String {
@@ -116,9 +116,9 @@ final class Studio {
     }
     var visibleFrame: Frame? { live ?? frame }
     var caption: String {
-        if live != nil { return "Leída por USB" }
-        if isRendering { return "Preparando la página…" }
-        return "Vista previa"
+        if live != nil { return "USB readback" }
+        if isRendering { return "Preparing page…" }
+        return "Preview"
     }
     var displayedProfile: Profile {
         if let live, let current = Profile.allCases.first(where: { $0.panel == live.panel }) { return current }
@@ -239,7 +239,7 @@ final class Studio {
     }
 
     func makeUpdate() throws -> Update {
-        guard canSend, let base else { throw InkError.invalid("Espera a que la página esté lista.") }
+        guard canSend, let base else { throw InkError.invalid("Wait until the page is ready.") }
         return try Update(frame: base, profile: profile, minutes: editor == .focus ? focus.minutes : 0, pin: pin)
     }
 
