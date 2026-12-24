@@ -1,0 +1,13 @@
+namespace uptime
+
+test "ESP Timer truncates fractional seconds and clamps to the export width" {
+    assert seconds(-1) == 0
+    assert seconds(999999) == 0
+    assert seconds(1000000) == 1
+    assert seconds(25050000) == 25
+    assert seconds(4294967296000000i64) == 4294967295u32
+}
+
+test "the host can drive a deterministic preview without ESP-IDF" {
+    assert elapsed(73) == 73
+}

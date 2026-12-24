@@ -1,0 +1,5 @@
+Package {
+    name: "uptime"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["tinta_uptime", "esp_timer_get_time"] }
+}

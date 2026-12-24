@@ -1,0 +1,26 @@
+namespace uptime
+
+// Available only in the ESP-IDF firmware. An Apple or Wasm build must not
+// reference this symbol, even when the exported function stays reachable.
+@target(os: "baremetal")
+priv extern service Timer {
+    fn now() -> i64 = "esp_timer_get_time";
+}
+
+fn seconds(microseconds: i64) -> u32 {
+    if microseconds <= 0 { return 0 }
+    let whole = microseconds / 1000000i64
+    if whole > 4294967295i64 { return 4294967295u32 }
+    whole.to_u32()
+}
+
+/// Elapsed seconds since ESP Timer initialization, or a preview time supplied
+/// by the caller when running on a desktop, in the simulator or in a browser.
+@export("tinta_uptime")
+pub fn elapsed(preview: u32) -> u32 {
+    if std.os.target() is .BareMetal {
+        let now = provide { Timer } { Timer.now() }
+        return seconds(now)
+    }
+    preview
+}

@@ -17,6 +17,17 @@
 
 Las imágenes reconstruyen los píxeles guardados en cada placa. La inspección visual de ambos paneles fue independiente y confirmó el texto y la orientación. Una lectura digital por sí sola no mide el contraste físico, la persistencia de la tinta ni los reflejos.
 
+## El cambio de las seis
+
+En el NOTE4C adelantamos temporalmente el reloj de la placa a las 05:59:51 del día siguiente. Durante el cruce de las 06:00 no se envió ninguna imagen ni pulsación. El contador del panel registró un único refresco de 20,24 segundos. A las 06:00:22 la lectura coincidió en los 30 000 bytes con la segunda entrada de la colección.
+
+| Antes de las 06:00 · Cordillera | Después de las 06:00 · Lado A |
+| --- | --- |
+| ![Cordillera en el NOTE4C](media/note4c.png) | ![Un disco y la frase «Deja que suene una canción entera»](media/lado-a.png) |
+| CRC32 `7e352261` | CRC32 `ac1b9ca0` |
+
+Después restauramos la hora local y verificamos el reloj, la primera edición y los 30 000 bytes originales. La prueba se hizo con alimentación USB y el firmware del dispositivo en modo diario.
+
 ## Repetir las comparaciones sin modificar la página
 
 Tras seguir la [guía de instalación](instalacion.md), conecta las placas con sus respaldos originales presentes y cierra otros monitores del puerto serie.
@@ -48,6 +59,7 @@ En ambos equipos se completaron la detección, conexión, autenticación, escrit
 - **Motor e interfaz de programación.** `scripts/check.sh` comprueba los paquetes Blood, ejecuta sus 12 pruebas, las 7 de Swift y el adaptador de protocolo C con AddressSanitizer y UndefinedBehaviorSanitizer.
 - **Instalador.** Seis [pruebas con memoria simulada](../scripts/test_device.py) verifican el orden de escritura, la reinstalación, el retorno a la tabla original y el rechazo de copias divergentes, modelos o placas distintos, particiones solapadas y errores de lectura. Después de compilar el firmware, ejecuta `vendor/ink-lab/idf-venv/bin/python scripts/test_device.py -v`. Estas pruebas no abren puertos.
 - **Compilador.** Se enlazaron los dos firmwares con la biblioteca generada por [2e7a8895](https://github.com/cardotrejos/blood-esp32/commit/2e7a8895) y Espressif Clang 22.1.4. La versión que distingue `.BareMetal` de `.Wasm` produjo la misma cabecera y los mismos 15 objetos ELF32 en el mismo orden. Cuatro nombres de miembro del archivo cambiaron. La comparación se hizo sobre los bytes de cada objeto.
+- **Ejemplo de periférico.** [Uptime](../Examples/Uptime) pasó dos pruebas en la Mac. Comprobamos con el enlazador Xtensa que la referencia a `esp_timer_get_time` se resuelve con `libesp_timer.a` de ESP-IDF. El módulo WebAssembly del mismo archivo devolvió los cuatro valores de prueba sin importar símbolos. El ejemplo se comprobó por separado del firmware instalado.
 - **Mac.** Se probaron las vistas de Foco, Almanaque, Nota y Foto. Nueve capturas de la ventana se compararon con la página esperada tras cambiar de editor, edición y duración. Se comprobó que Metal actualiza la imagen al cambiar la página. La entrega y la lectura usaron los componentes reales de la app en un ejecutable de prueba.
 - **iPhone y iPad.** XCUITest verificó en simuladores la navegación, los toques sobre la página, la selección de 15, 25 y 45 minutos, los tamaños de texto de accesibilidad y las vistas de envío claras y oscuras. El texto de ayuda y el estado seleccionado se revisaron en capturas reales. El envío Bluetooth desde un iPhone físico queda pendiente.
 - **Límites.** Dos placas y una sesión de pruebas no establecen la autonomía de batería, el desgaste a largo plazo ni la compatibilidad con otras revisiones. El adaptador Wi-Fi del firmware de fábrica y el retorno completo a la aplicación original quedan sin validación física en esta versión.

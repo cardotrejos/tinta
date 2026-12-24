@@ -2,14 +2,14 @@
 
 **Tres prioridades en el NOTE4. Una lámina nueva cada mañana en el NOTE4C.** Prepara las páginas en el Mac o el iPhone. Los botones, el reloj y la colección funcionan en la pantalla aunque cierres la app.
 
-[Guía de instalación](docs/instalacion.md) · [Kit y protocolo](docs/kit.md) · [Pruebas con hardware](docs/pruebas.md) · [Guía visual](DESIGN.md) · [Blood para ESP32-S3](https://github.com/cardotrejos/blood-esp32/pull/1)
+[Guía de instalación](docs/instalacion.md) · [Kit y protocolo](docs/kit.md) · [Pruebas con hardware](docs/pruebas.md) · [Diseño](DESIGN.md) · [Blood para ESP32-S3](https://github.com/cardotrejos/blood-esp32/pull/1)
 
 | NOTE4 · Foco | NOTE4C · Almanaque |
 | --- | --- |
 | ![Tres prioridades y un bloque de 25 minutos](docs/media/note4.png) | ![Cordillera con la frase «Hoy basta con llegar hasta la próxima curva»](docs/media/note4c.png) |
 | Pulsa el botón central para iniciar o pausar. Mantenlo un segundo para marcar la tarea. | La lámina cambia a las 06:00 del reloj local. Los botones laterales recorren la colección. |
 
-Las dos imágenes son lecturas por USB de las páginas que confirmamos en los paneles físicos de 400 × 300 píxeles.
+Las dos imágenes son lecturas por USB de las páginas que confirmamos en los paneles físicos de 400 × 300 píxeles. Mira cómo [Cordillera da paso a Lado A a las seis](docs/pruebas.md#el-cambio-de-las-seis).
 
 ## El mismo motor en la mesa y en el bolsillo
 
@@ -60,7 +60,10 @@ Este firmware es experimental e independiente de ZecTrix. Probamos USB y Bluetoo
 ./scripts/check.sh          # Blood, Swift y el adaptador C sin dispositivos
 ./scripts/check.sh --usb    # añade 100 comparaciones por placa, sin repintar
 ./scripts/native.sh         # compila la biblioteca para ESP32-S3
+./scripts/native.sh --example  # prueba un ejemplo corto de Blood con ESP Timer
 ```
+
+Para empezar en Blood, abre [el ejemplo de ESP Timer](Examples/Uptime). Muestra cómo reservar una llamada a ESP-IDF para la placa y probar la misma función en el Mac.
 
 [TintaKit](Kit/Sources/TintaKit) se puede usar sin el editor. Empieza por [un ejemplo de Swift y el formato por cable](docs/kit.md). Para añadir un panel, define su paleta y empaquetado, y proporciona un controlador compatible con su electrónica.
 

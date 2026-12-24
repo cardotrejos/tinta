@@ -2,6 +2,10 @@
 # Build the target-aware Blood compiler and the e-paper logic it emits.
 # This script never opens a serial device.
 set -euo pipefail
+case "${1:-engine}" in
+  engine|--example) ;;
+  *) echo "Uso: $0 [--example]" >&2; exit 2 ;;
+esac
 root="$(cd "$(dirname "$0")/.." && pwd -P)"
 cd "$root"
 mkdir -p vendor/ink-lab build/device build/Notices
@@ -81,10 +85,26 @@ else
     touch "$out/ready"
   fi
 fi
-# Only the cross-build uses Espressif's clang and llvm-ar. Apple products
-# continue to use the stock seed compiler and Xcode.
-export PATH="$clang_root/bin:$PATH" BLOOD_STD_STORE="$store" BLOOD_CC="$clang_root/bin/clang"
-unset BLOOD_CPU
+# Only the cross-build uses Espressif's clang and llvm-ar. First check the
+# standalone example with the same compiler on the host, without IDF.
+export BLOOD_STD_STORE="$store"
+unset BLOOD_CC BLOOD_CPU
+if [[ "${1:-engine}" == --example ]]; then
+  (cd Examples/Uptime && "$compiler" check . && "$compiler" lint . && "$compiler" test .)
+fi
+export PATH="$clang_root/bin:$PATH" BLOOD_CC="$clang_root/bin/clang"
+cp "$clang_root/LICENSE.txt" build/Notices/Espressif-LLVM.txt
+if [[ "${1:-engine}" == --example ]]; then
+  out="$root/build/uptime"
+  mkdir -p "$out"
+  (cd Examples/Uptime && "$compiler" build uptime --target esp32s3 --emit staticlib \
+    --emit-header "$out/Uptime.h" -o "$out/libUptime.a")
+  symbols="$(llvm-nm -g "$out/libUptime.a")"
+  grep -q ' T tinta_uptime$' <<<"$symbols"
+  grep -q ' U esp_timer_get_time$' <<<"$symbols"
+  echo "build/uptime/libUptime.a · tinta_uptime → esp_timer_get_time"
+  exit 0
+fi
 lib="$root/build/device/libTintaPaper.a"
 header="$root/build/device/TintaPaper.h"
 (cd Engine && "$compiler" build paper --target esp32s3 --emit staticlib --emit-header "$header" -o "$lib")
@@ -96,4 +116,3 @@ symbols="$(llvm-nm --defined-only --extern-only "$lib")"
 for symbol in paper_day paper_plate paper_focus paper_draw paper_code paper_size paper_sample; do
   grep -q " T $symbol$" <<<"$symbols" || { echo "Falta $symbol" >&2; exit 1; }
 done
-cp "$clang_root/LICENSE.txt" build/Notices/Espressif-LLVM.txt
