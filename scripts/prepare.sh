@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # Apple Silicon host. All fetched toolchains stay in the ignored vendor directory.
 set -euo pipefail
+# Apple XCFrameworks use the release seed and its bundled standard library.
+# Leave the caller's ESP32-S3 compiler settings for native.sh in the parent.
+unset BLOOD_CC BLOOD_CPU BLOOD_STD_STORE
 base="$(cd "$(dirname "$0")/.." && pwd -P)"
 cd "$base"
 cache="$base/vendor/ink-lab"
