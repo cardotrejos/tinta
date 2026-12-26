@@ -1,5 +1,6 @@
 """Offline checks for release detection and local verification boundaries."""
 from contextlib import redirect_stdout
+from functools import partial
 from io import StringIO
 from pathlib import Path
 import subprocess
@@ -9,6 +10,12 @@ from unittest.mock import patch
 
 import blood_review as review
 import compare_qemu as emulator
+
+
+def local_git(repo, *args):
+    return review.output("git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                         "-c", "commit.gpgSign=false", "-c", "core.hooksPath=/dev/null",
+                         *args, cwd=repo)
 
 
 class ReleaseReview(unittest.TestCase):
@@ -56,11 +63,7 @@ class ReleaseReview(unittest.TestCase):
     def test_preview_preserves_checkout_and_local_edits(self):
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()) as report:
             repo = Path(directory)
-
-            def git(*args):
-                return review.output("git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
-                                     "-c", "commit.gpgSign=false", "-c", "core.hooksPath=/dev/null",
-                                     *args, cwd=repo)
+            git = partial(local_git, repo)
 
             def change(text):
                 (repo / "feature").write_text(text + "\n")
@@ -77,10 +80,32 @@ class ReleaseReview(unittest.TestCase):
             before = git("show-ref"), git("status", "--porcelain")
             self.assertFalse(review.preview_merge(repo, port, base, "Release"))
             self.assertTrue(review.preview_merge(repo, port, dev, "Development"))
+            self.assertIn("0 conflicting paths with the port", report.getvalue())
+            self.assertIn("1 conflicting path with the port", report.getvalue())
             self.assertIn("feature", report.getvalue())
             self.assertEqual(before, (git("show-ref"), git("status", "--porcelain")))
             self.assertEqual(git("branch", "--show-current"), "dev")
             self.assertEqual((repo / "feature").read_text(), "unsaved\n")
+
+    def test_clean_preview_detects_moved_compiler_test(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()) as report:
+            repo = Path(directory)
+            name = "compiler/eval/interp_tests.blood"
+            git = partial(local_git, repo)
+
+            git("init", "-q", "-b", "port")
+            (repo / name).parent.mkdir(parents=True)
+            (repo / name).write_text("namespace compiler\n")
+            git("add", name)
+            git("commit", "-qm", "Add a compiler test")
+            port = git("rev-parse", "HEAD")
+            git("mv", name, "compiler/eval/new_tests.blood")
+            git("commit", "-qm", "Move the test")
+            moved = git("rev-parse", "HEAD")
+            self.assertTrue(review.preview_merge(repo, port, moved, "Development"))
+            self.assertIn("0 conflicting paths", report.getvalue())
+            self.assertIn(name, report.getvalue())
+            self.assertFalse(review.preview_merge(repo, moved, port, "Previous release"))
 
     def test_annotated_tag_resolves_to_source_commit(self):
         release = {"tag_name": "v0.0.23", "draft": False, "prerelease": False,
@@ -105,19 +130,31 @@ class ReleaseReview(unittest.TestCase):
                 review.verify(Path.cwd(), self.pin, self.port)
             run.assert_not_called()
 
+    def test_missing_compiler_test_stops_before_bootstrap(self):
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.object(review, "output", side_effect=[self.port, ""]), \
+             patch.object(subprocess, "run") as run, self.assertRaisesRegex(ValueError, "interp_tests.blood"):
+            review.verify(Path(directory), self.pin, self.port)
+        run.assert_not_called()
+
     def test_failed_compiler_check_stops_before_firmware(self):
         failed = subprocess.CalledProcessError(1, "blood test")
         with patch.object(review, "output", side_effect=[self.port, ""]), \
+             patch.object(Path, "is_file", return_value=True), \
              patch.object(subprocess, "run", side_effect=[None] * 4 + [failed]) as run, \
              redirect_stdout(StringIO()), self.assertRaises(subprocess.CalledProcessError):
             review.verify(Path.cwd(), self.pin, self.port)
         self.assertEqual(run.call_args.args[0][1], "test")
         self.assertIn("compiler/eval/interp_tests.blood", run.call_args.args[0])
+        self.assertIn("compiler/eval/interp_rt_cells_tests.blood", run.call_args.args[0])
+        self.assertIn("compiler/llvm/volatile_tests.blood", run.call_args.args[0])
+        self.assertIn("compiler/llvm/llvm_rt_sigs_tests.blood", run.call_args.args[0])
         self.assertNotIn("firmware.sh", str([call.args[0] for call in run.call_args_list]))
 
     def test_verification_checks_all_changed_sources_and_never_flashes(self):
         responses = [self.port, "", "compiler/codegen/a.blood\0std/b.blood\0"]
         with patch.object(review, "output", side_effect=responses), \
+             patch.object(Path, "is_file", return_value=True), \
              patch.object(subprocess, "run") as run, redirect_stdout(StringIO()):
             self.assertEqual(review.verify(Path.cwd(), self.pin, self.port, qemu=True), 0)
         commands = [list(map(str, call.args[0])) for call in run.call_args_list]

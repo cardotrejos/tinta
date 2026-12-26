@@ -1,6 +1,6 @@
 # Build a page with TintaKit
 
-After [preparing the checkout](installation.md#mac), add [Kit](../Kit) as a local Swift package in Xcode and select the `TintaKit` product. The package uses the XCFrameworks built by `scripts/prepare.sh`. It targets Apple Silicon Macs on macOS 15 or later and arm64 devices on iOS 17 or later.
+After [preparing the checkout](installation.md#mac), add [Kit](../Kit) as a local Swift package in Xcode and select the `TintaKit` product. The package uses the XCFrameworks built by `scripts/prepare.sh`. It targets Apple Silicon Macs on macOS 15 or later and arm64 devices on iOS or iPadOS 17.4 or later.
 
 ## Render a preview
 

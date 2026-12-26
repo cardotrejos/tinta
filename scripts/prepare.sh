@@ -34,7 +34,8 @@ if [[ ! -d "$RUSTUP_HOME/toolchains/1.99.1-aarch64-apple-darwin/lib/rustlib/aarc
   rustup toolchain install 1.99.1 --profile minimal --target aarch64-apple-ios,aarch64-apple-ios-sim --no-self-update
 fi
 export CMAKE_POLICY_VERSION_MINIMUM=3.5 OPUS_STATIC=1 OPUS_NO_PKG=1
-export IPHONEOS_DEPLOYMENT_TARGET=17.0 MACOSX_DEPLOYMENT_TARGET=15.0
+# Match the deployment target in Blood's ios-arm64 and ios-sim-arm64 triples.
+export IPHONEOS_DEPLOYMENT_TARGET=17.4 MACOSX_DEPLOYMENT_TARGET=15.0
 
 native="$base/build/native"
 make_bundle() {

@@ -13,6 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 OFFICIAL = "anomalyco/blood"
 FORK = "cardotrejos/blood-esp32"
 BRANCH = "feat/xtensa-esp32s3"
+COMPILER_TESTS = (
+    "compiler/codegen/target_profile_tests.blood", "compiler/codegen/target_spec_tests.blood",
+    "compiler/drive/build/targets_tests.blood", "compiler/eval/interp_rt_cells_tests.blood",
+    "compiler/eval/interp_tests.blood", "compiler/llvm/volatile_tests.blood",
+    "compiler/llvm/llvm_rt_sigs_tests.blood",
+    "compiler/llvm/target_profile_tests.blood", "compiler/llvm/llvm_unit_rt_tests.blood",
+    "compiler/llvm/llvm_unit_rt_primitives_tests.blood", "compiler/drive/skill_drift_tests.blood",
+)
 
 
 def checked(value, pattern, label):
@@ -82,13 +90,21 @@ def preview_merge(repo, port, candidate, label):
     if result.returncode not in (0, 1):
         result.check_returncode()
     tree, *paths = result.stdout.rstrip(b"\0").split(b"\0")
-    commit(tree.decode("ascii"))
+    merged = commit(tree.decode("ascii"))
     if bool(paths) != bool(result.returncode):
         raise ValueError("Unexpected Git merge preview result")
-    print(f"{label} ({candidate[:12]}) has {len(paths)} conflicting paths with the port")
+    noun = "path" if len(paths) == 1 else "paths"
+    print(f"{label} ({candidate[:12]}) has {len(paths)} conflicting {noun} with the port")
     for path in paths:
         print("  ", os.fsdecode(path))
-    return bool(paths)
+    # A clean merge can retire a test that the release check still runs.
+    removed = output("git", "diff", "--no-renames", "--name-only", "--diff-filter=D",
+                     "-z", port, merged, "--", *COMPILER_TESTS, cwd=repo)
+    if removed:
+        print("Review moved or removed compiler tests before building:")
+        for name in removed.rstrip("\0").split("\0"):
+            print("  ", name)
+    return bool(paths or removed)
 
 
 def status(pin, port, preview=None):
@@ -111,18 +127,18 @@ def status(pin, port, preview=None):
         raise ValueError("The fork branches differ from the pins in this Tinta checkout")
     if tuple(map(int, release.version.split("."))) < tuple(map(int, pin.version.split("."))):
         raise ValueError("GitHub's latest release is older than the local pin")
-    conflicts = False
+    review_needed = False
     if preview:
         if release != pin:
-            conflicts = preview_merge(preview, port, release.source, f"v{release.version}")
+            review_needed = preview_merge(preview, port, release.source, f"v{release.version}")
         if tip != release.source:
-            conflicts |= preview_merge(preview, port, tip, "Upstream dev")
+            review_needed |= preview_merge(preview, port, tip, "Upstream dev")
     if release != pin:
         print("New release available. Review the changes before updating scripts/blood-release.")
         print(*release)
         return 2
     print("The fork and Tinta match the latest release pins.")
-    return 3 if conflicts else 0
+    return 3 if review_needed else 0
 
 
 def verify(repo, pin, port, qemu=False):
@@ -133,6 +149,9 @@ def verify(repo, pin, port, qemu=False):
         raise ValueError("Check out the port commit in scripts/blood-revision first")
     if output("git", "status", "--porcelain", cwd=repo):
         raise ValueError("Save local Blood edits before checking a release")
+    missing = [name for name in COMPILER_TESTS if not (repo / name).is_file()]
+    if missing:
+        raise ValueError("Review missing compiler tests before building: " + ", ".join(missing))
     for base, head in ((pin.source, bridge), (bridge, port)):
         subprocess.run(["git", "merge-base", "--is-ancestor", base, head], cwd=repo, check=True)
     env = os.environ.copy()
@@ -154,12 +173,7 @@ def verify(repo, pin, port, qemu=False):
     compiler = tools / f"compiler-{port}/blood"
     # These two host cases compile additional projects, including a release link.
     # Give only those cases extra time on a cold Mac.
-    run(compiler, "test",
-        "compiler/codegen/target_profile_tests.blood", "compiler/codegen/target_spec_tests.blood",
-        "compiler/comptime/fold_index_tests.blood", "compiler/drive/build/targets_tests.blood",
-        "compiler/eval/interp_tests.blood",
-        "compiler/llvm/target_profile_tests.blood", "compiler/llvm/llvm_unit_rt_tests.blood",
-        "compiler/llvm/llvm_unit_rt_primitives_tests.blood", "compiler/drive/skill_drift_tests.blood",
+    run(compiler, "test", *COMPILER_TESTS,
         "--timeout=blood.drive.--export-rt host loads and executes a --dylib under --dev and --release=180",
         "--timeout=blood.drive.security: needs {} callers of std.os.{list_dir,exists,self_path} are rejected with service_wiring=180",
         cwd=repo, BLOOD_STD_STORE="0")
@@ -183,7 +197,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preview", type=Path, metavar="CHECKOUT",
-                      help="preview upstream merge conflicts in a full Blood clone without merging")
+                      help="preview merge conflicts and removed compiler tests in a full Blood clone")
     mode.add_argument("--verify", type=Path, metavar="CHECKOUT",
                       help="build the pinned candidate and test both firmware images locally")
     parser.add_argument("--qemu", action="store_true", help="also execute the ESP32-S3 tests in Espressif QEMU")

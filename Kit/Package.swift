@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "TintaKit", platforms: [.macOS("15.0"), .iOS(.v17)],
+    name: "TintaKit", platforms: [.macOS("15.0"), .iOS("17.4")],
     products: [
         .library(name: "TintaKit", targets: ["TintaKit"]),
         .library(name: "TintaZectrix", targets: ["TintaZectrix"]),

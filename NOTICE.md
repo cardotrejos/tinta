@@ -4,7 +4,7 @@ Tinta’s original source, captions and illustrations are available under the [M
 
 ## App and engine
 
-- [Blood 0.0.23](https://github.com/anomalyco/blood/tree/v0.0.23), © 2026 Anomaly. [MIT license](Studio/Resources/Notices/Blood.txt), [third-party notices](Studio/Resources/Notices/Blood-Third-Party.txt) and [Unicode license](Studio/Resources/Notices/Unicode.txt). The ESP32-S3 build uses a [development fork](https://github.com/cardotrejos/blood-esp32) pinned in [scripts/blood-revision](scripts/blood-revision).
+- [Blood 0.0.24](https://github.com/anomalyco/blood/tree/v0.0.24), © 2026 Anomaly. [MIT license](Studio/Resources/Notices/Blood.txt), [third-party notices](Studio/Resources/Notices/Blood-Third-Party.txt) and [Unicode license](Studio/Resources/Notices/Unicode.txt). The ESP32-S3 build uses a [development fork](https://github.com/cardotrejos/blood-esp32) pinned in [scripts/blood-revision](scripts/blood-revision).
 - [ZeroKit](https://github.com/OskarGroth/ZeroKit/tree/0214052b68086297b876bdde1e4df96e17275bcb), © 2026 Oskar Groth / Cindori. [MIT license](Studio/Resources/Notices/ZeroKit.txt). The Metal preview draws on the [author’s technical guide](https://oskargroth.com/blog/zerokit-metal-ui).
 - The optional factory protocol adapter links [zectrix-local-push-sdk](https://github.com/itopinion/zectrix-local-push-sdk/tree/0dc44c31ba70ec0c2a558ec53de902663e45d3d3), © 2025 Shenzhen Xinzhi Future Technology Co., Ltd. and contributors. [MIT license](Bridge/Notices/Zectrix.txt) and [Opus notice](Bridge/Notices/Opus-COPYING.txt). [Cargo.lock](Bridge/Cargo.lock) records the dependency versions.
 

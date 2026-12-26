@@ -74,7 +74,7 @@ else
         fi
         mkdir -p "$stage"
         # A source archive has no .git directory. Build it outside the
-        # enclosing project so Blood v0.0.23 cannot select the wrong checkout.
+        # enclosing project so the seed cannot select the wrong checkout.
         (
           seed_src="$(mktemp -d "${TMPDIR:-/tmp}/tinta-blood.XXXXXXXX")"
           trap 'rm -rf "$seed_src"' EXIT

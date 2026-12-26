@@ -2,7 +2,7 @@
 
 ## Mac
 
-The editor runs on Apple Silicon with macOS 15 or later. The mobile app targets iOS 17 or later. We used Xcode 27 and XcodeGen 2.49.1. For the [compiler example](../Examples/Uptime) alone, the Apple command line tools, Git and curl are sufficient.
+The editor runs on Apple Silicon with macOS 15 or later. The mobile app requires iOS or iPadOS 17.4 or later to match [Blood's device and simulator targets](https://github.com/anomalyco/blood/blob/v0.0.24/docs/targets.md). We used Xcode 27 and XcodeGen 2.49.1. For the [compiler example](../Examples/Uptime) alone, the Apple command line tools, Git and curl are sufficient.
 
 For the full app and firmware, select a full Xcode installation. Make sure `git`, `curl`, `xcodegen`, `cmake`, `rustup` and `cargo` are on your PATH. The test suite and [Blood merge preview](blood.md#weekly-review) also use Python 3 and Git 2.38 or newer. [Rustup](https://rustup.rs/) includes Cargo. With Homebrew you can install the other build tools using `brew install xcodegen cmake`.
 
@@ -13,7 +13,7 @@ Run both commands from the repository root.
 ./script/build_and_run.sh --verify
 ```
 
-The first command pins ZeroKit and the ZecTrix dependencies, checks the Blood 0.0.23 archive against its SHA-256 digest, installs Rust 1.99.1 under `vendor/ink-lab/rustup` and builds XCFrameworks for Apple Silicon, iOS devices and arm64 simulators. The Rust bridge supports the optional factory firmware adapter in the CLI. The second command launches the editor. Open the **Display** menu for shortcuts.
+The first command pins ZeroKit and the ZecTrix dependencies, checks the Blood 0.0.24 archive against its SHA-256 digest, installs Rust 1.99.1 under `vendor/ink-lab/rustup` and builds XCFrameworks for Apple Silicon, iOS devices and arm64 simulators. The Rust bridge supports the optional factory firmware adapter in the CLI. The second command launches the editor. Open the **Display** menu for shortcuts.
 
 ## iPhone and iPad
 
@@ -42,7 +42,7 @@ model=note4   # Use note4c for the four-ink display
 ./scripts/firmware.sh "$model"
 ```
 
-The initial build downloads Espressif Clang and the [pinned fork revision](../scripts/blood-revision). The Blood 0.0.23 seed checks the exact shape of its OS enum. An [intermediate revision](../scripts/blood-bootstrap-revision) builds the compiler that recognizes `BareMetal` and its updated standard library. The first build can take several minutes. Subsequent builds reuse the cache. The script creates an isolated Python environment for ESP-IDF with esptool 4.14.0.
+The initial build downloads Espressif Clang and the [pinned fork revision](../scripts/blood-revision). The Blood 0.0.24 seed checks the exact shape of its OS enum. An [intermediate revision](../scripts/blood-bootstrap-revision) builds the compiler that recognizes `BareMetal` and its updated standard library. The first build can take several minutes. Subsequent builds reuse the cache. The script creates an isolated Python environment for ESP-IDF with esptool 4.14.0.
 
 ### 2. Read the full flash twice
 
