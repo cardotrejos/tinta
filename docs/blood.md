@@ -19,7 +19,7 @@ The [ESP32-S3 port at `1a706857`](https://github.com/cardotrejos/blood-esp32/com
 | Kit and protocol | All 12 Blood tests, eight Swift tests and 15 offline review and emulator tests passed. The C protocol adapter passed its tests under AddressSanitizer and UndefinedBehaviorSanitizer. The focus, gallery and pairing buffers matched the previous release byte for byte. |
 | Apple builds | The macOS, unsigned iOS and simulator Release builds succeeded. Four interface tests passed on each of the iPhone and iPad simulators running 26.5, including light and dark appearance. We checked both modes in the captured frames. The resulting binaries require macOS 15 or iOS 17.4. |
 
-The display checks above use QEMU. The latest [physical NOTE4 and NOTE4C tests](hardware.md#december-26-2026-hardware-update) used the [Blood v0.0.23 port](https://github.com/cardotrejos/tinta/blob/1d6b792402acd18d4112c58ee2c56db0483ce917/docs/blood.md#december-26-2026-verification).
+The [physical NOTE4](hardware.md#blood-v0024-on-hardware) passed all 100 USB comparisons with the v0.0.24 port. The NOTE4C last passed its hardware tests on [v0.0.23](hardware.md#december-26-2026-hardware-update). Its v0.0.24 image is built and awaits a hardware run.
 
 ## Weekly review
 

@@ -23,7 +23,7 @@ cd tinta
 
 One [Blood function](Examples/Uptime/uptime.blood) takes a preview time on the Mac and calls `esp_timer_get_time` on the ESP32-S3. The script runs its host tests and emits an Xtensa static library and C header. It never opens a serial port.
 
-The current port is based on [Blood v0.0.24](https://github.com/anomalyco/blood/releases/tag/v0.0.24). Run `./scripts/blood_review.py` to check for a newer release. The [update guide](docs/blood.md) shows how to test the ESP32-S3 build in QEMU.
+The current port is based on [Blood v0.0.24](https://github.com/anomalyco/blood/releases/tag/v0.0.24). Check the [last verified build for each display](docs/hardware.md#blood-v0024-on-hardware). Run `./scripts/blood_review.py` to check for a newer release. The [update guide](docs/blood.md) shows how to test the ESP32-S3 build in QEMU.
 
 ## Try the editor
 

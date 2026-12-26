@@ -1,5 +1,20 @@
 # Hardware validation
 
+## Blood v0.0.24 on hardware
+
+On December 26, 2026 we built [Tinta at `701db0b`](https://github.com/cardotrejos/tinta/commit/701db0b4f383b4746845a824c7ad62102a84f790) with [the ESP32-S3 port at `1a706857`](https://github.com/cardotrejos/blood-esp32/commit/1a7068578750c743be972df563cf20e0a4785d06). Both images are 6,880 bytes smaller than the v0.0.23 builds. The application version stays at Tinta 0.2.1.
+
+| Display | v0.0.24 image | Last build verified on the board | USB comparisons with the Mac |
+| --- | ---: | --- | ---: |
+| NOTE4 | 586,720 bytes | v0.0.24 | 100/100 |
+| NOTE4C | 1,537,472 bytes | [v0.0.23](#december-26-2026-hardware-update) | 100/100 on v0.0.23 |
+
+**NOTE4.** We read the Tinta slot twice and saved a copy after the reads matched. The original bootloader and factory app matched their backups. After installation, we read back the entire application and compared it byte for byte with the v0.0.24 build. The board restarted with the same timer, selected priority, completed tasks and session count. All 15,000 bytes of the monochrome frame matched the previous frame.
+
+The NOTE4 reported a 1.302-second refresh, a valid clock and no panel or storage errors. Each IPC task retained 1,812 bytes of stack. The USB checks cover timer logic, page selection and drawing. We did not repeat Bluetooth pairing or inspect the physical ink during this update.
+
+**NOTE4C.** The Mac did not detect a USB serial port for this board during the v0.0.24 run. We left its firmware untouched. The [emulator checks](blood.md#december-26-2026-verification) cover four-ink drawing with the new compiler. Physical validation of this build is pending.
+
 ## December 26, 2026 hardware update
 
 The [ESP32-S3 compiler at `15bddef4`](https://github.com/cardotrejos/blood-esp32/commit/15bddef48d2e9f5f7596e13acb2956d9a7990e70) incorporates [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23). Tinta’s application version remains `0.2.1`. We distinguished the builds by reading back the complete application and comparing it with the local binary. The original bootloader and factory application matched their backups.

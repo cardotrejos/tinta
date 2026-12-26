@@ -44,19 +44,33 @@ model=note4   # Use note4c for the four-ink display
 
 The initial build downloads Espressif Clang and the [pinned fork revision](../scripts/blood-revision). The Blood 0.0.24 seed checks the exact shape of its OS enum. An [intermediate revision](../scripts/blood-bootstrap-revision) builds the compiler that recognizes `BareMetal` and its updated standard library. The first build can take several minutes. Subsequent builds reuse the cache. The script creates an isolated Python environment for ESP-IDF with esptool 4.14.0.
 
-### 2. Read the full flash twice
+### 2. Identify the board and choose its backup
 
-Connect only the intended board using a data cable. Find the macOS callout port and replace the sample `port` value below with its path.
+Connect one display with a USB data cable, turn it on and list the ports.
 
 ```sh
 py="$PWD/vendor/ink-lab/idf-venv/bin/python"
 "$py" -m serial.tools.list_ports -v
+```
+
+Find the `/dev/cu.usbmodem…` entry with USB ID `303A:1001` and use its path below. Both models share this ID. Check the port again after moving the cable, even if macOS reuses the same path.
+
+If the port is missing, check the power switch. E-paper can keep showing an image with the power off. After [light sleep](https://docs.espressif.com/projects/esp-idf/en/v5.5.5/esp32s3/api-guides/usb-serial-jtag-console.html#light-sleep), the Mac may need a fresh USB connection. Before starting a read or write, reconnect the cable with the board awake and list the ports again.
+
+```sh
 port=/dev/cu.usbmodemXXXX
+```
+
+**Updating Tinta?** Set `backup` to the original backup directory containing the board’s `note4` or `note4c` folder. Skip the next block and continue with [verification](#3-verify-and-install). The installer checks the USB serial number against that board’s manifest.
+
+**First installation only** — Read the full factory flash twice and wait for `2 copies verified`.
+
+```sh
 backup="$HOME/Library/Application Support/Tinta/Backup-$(date +%F)"
 "$py" scripts/backup.py "$model" "$port" "$backup"
 ```
 
-Keep the entire backup folder private. The two flash images and `manifest.json` belong to **one physical unit** and can contain personal data. Keep a separate copy outside the checkout. Tinta uses manifests under `Backup-*` in its Application Support directory to identify the connected displays. It still recognizes the original `Respaldo-*` prefix. If Tinta is already installed, use the original backup directory for that board.
+Keep the entire backup folder private. The two flash images and `manifest.json` belong to **one physical unit** and can contain personal data. Keep a separate copy outside the checkout. Tinta uses manifests under `Backup-*` in its Application Support directory to identify the connected displays. It still recognizes the original `Respaldo-*` prefix.
 
 ### 3. Verify and install
 
