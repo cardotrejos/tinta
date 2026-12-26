@@ -6,6 +6,15 @@ The [ESP32-S3 compiler at `15bddef4`](https://github.com/cardotrejos/blood-esp32
 
 The NOTE4C booted the new image and passed 100 USB comparisons against the Mac. Its 30,000-byte four-ink frame matched both the pre-update frame and the same print in Tinta’s gallery. The board reported a 20.25-second refresh, a valid clock and no panel or storage errors. Both IPC tasks retained at least 1,812 bytes of stack during this run.
 
+The NOTE4 also booted the new image and passed 100 USB comparisons against the Mac. Its 15,000-byte monochrome frame was unchanged. The timer duration, selected priority, completed tasks and session count survived the update. The clock was valid, both IPC tasks retained at least 1,812 bytes of stack and the device reported no panel or storage errors.
+
+| Application image | December 24 | December 26 | Change |
+| --- | ---: | ---: | ---: |
+| NOTE4 | 594,240 bytes | 593,600 bytes | −640 bytes |
+| NOTE4C | 1,544,960 bytes | 1,544,352 bytes | −608 bytes |
+
+These checks compare digital frames. We did not repeat the Bluetooth pairing or assess the physical ink during this update.
+
 ## December 24, 2026 release
 
 **December 24, 2026 · [Tinta 0.2.1](https://github.com/cardotrejos/tinta/tree/b18a8c6f2d52bf7ef60c9362502ca3d616d639e6) · ESP32-S3 · ESP-IDF 5.5.5.** One NOTE4 and one NOTE4C were connected to an Apple Silicon Mac. Both have 16 MiB of flash and 8 MiB of PSRAM. Each runs the [Blood engine](../Engine) compiled to native Xtensa code. The [compiler PR](https://github.com/cardotrejos/blood-esp32/pull/1) describes the target and ABI.
@@ -65,9 +74,9 @@ With Tinta 0.2.0 on both boards, the Mac completed discovery, pairing, transfer,
 
 ## Development checks
 
-- **Engine and SDK** — `./scripts/check.sh` checks both Blood packages, runs 12 Blood tests and eight Swift tests, and exercises the C protocol adapter with AddressSanitizer and UndefinedBehaviorSanitizer.
+- **Engine and SDK** — `./scripts/check.sh` checks both Blood packages, runs 12 Blood tests, eight Swift tests and the offline release and emulator checks, and exercises the C protocol adapter with AddressSanitizer and UndefinedBehaviorSanitizer.
 - **Installer** — Six [simulated flash tests](../scripts/test_device.py) check write order, repeat installs, factory table selection, divergent copies, board identity, overlapping partitions and failed readbacks. After building firmware, run `vendor/ink-lab/idf-venv/bin/python scripts/test_device.py -v`. The tests use no ports.
-- **Compiler** — Tinta 0.2.1 uses [75f5766e](https://github.com/cardotrejos/blood-esp32/commit/75f5766efc13b8b7d2ca47d2f467fc79c5d0e284) and Espressif Clang 22.1.4. The new compiler distinguishes `.BareMetal` from `.Wasm`. Its generated header and 15 ELF32 objects matched the engine built by [2e7a8895](https://github.com/cardotrejos/blood-esp32/commit/2e7a8895) for 0.2.0, in order, byte for byte. Four archive member names changed. The comparison covers the Blood engine. The firmware images contain different page data.
+- **December 24 compiler** — The first English build of Tinta 0.2.1 used [75f5766e](https://github.com/cardotrejos/blood-esp32/commit/75f5766efc13b8b7d2ca47d2f467fc79c5d0e284) and Espressif Clang 22.1.4. That compiler distinguished `.BareMetal` from `.Wasm`. Its generated header and 15 ELF32 objects matched the engine built by [2e7a8895](https://github.com/cardotrejos/blood-esp32/commit/2e7a8895) for 0.2.0, in order, byte for byte. Four archive member names changed. The comparison covers the Blood engine. The firmware images contain different page data.
 - **Peripheral example** — [Uptime](../Examples/Uptime) passed two host tests. A relocatable Xtensa link resolved `esp_timer_get_time` with ESP-IDF’s `libesp_timer.a`. A separate WebAssembly module returned the four expected preview values with zero imports. This example was tested separately from the firmware.
 - **Mac** — Nine window captures in each appearance were compared with the expected page after changing editors, prints and durations. The checks exercise Metal updates and the editor’s error recovery. The transport checks used the app’s actual components in a test host.
 - **iPhone and iPad** — Four XCUITests per simulator exercised navigation, page taps, 15/25/45-minute selection, accessibility text sizing and the light and dark transfer views. We also built the Release target for iOS devices without signing.

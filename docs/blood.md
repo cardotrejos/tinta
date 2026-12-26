@@ -8,12 +8,16 @@ The [ESP32-S3 port at `15bddef4`](https://github.com/cardotrejos/blood-esp32/com
 
 | Check | Result |
 | --- | --- |
+| Compiler tests | All 175 selected tests passed, including 62 interpreter tests. The compiler type-checked all 128 changed Blood source files. |
+| Lint against v0.0.23 | No new findings across those 128 files. Both trees reported the same 26 warnings. The port removed three unnecessary copies, bringing suggestions down from 1,458 to 1,455. |
 | Blood test VM | The guest pointer width matched all 19 target profiles, including 32-bit Xtensa. |
 | ESP32-S3 in Espressif QEMU | All 100 samples matched the Mac and the [previous port](https://github.com/cardotrejos/blood-esp32/commit/75f5766efc13b8b7d2ca47d2f467fc79c5d0e284). |
 | ESP-IDF 5.5.5 | Both firmware images linked. Each reserves 516 bytes of thread-local storage per task before alignment. |
 | Apple builds | The macOS and unsigned iOS Release builds compiled. The focus, gallery and pairing buffers matched Tinta 0.2.1 byte for byte. |
+| NOTE4 and NOTE4C | Both boards booted the new binaries and each passed 100 USB comparisons. Their complete frames matched the pre-update frames. |
+| Repeat build | Both rebuilt images differed from the installed images only in the embedded clock value, ELF digest, image checksum and image digest. |
 
-The [hardware report](hardware.md#december-26-2026-hardware-update) records the physical checks separately. The December 24 results use the earlier compiler.
+The [hardware report](hardware.md#december-26-2026-hardware-update) details both installations. The December 24 results use the earlier compiler.
 
 ## Weekly review
 
