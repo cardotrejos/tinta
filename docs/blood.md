@@ -16,22 +16,22 @@ The [ESP32-S3 port at `1a706857`](https://github.com/cardotrejos/blood-esp32/com
 | Display engine | The C headers match the previous release. The engine has 15 little-endian ELF32 Xtensa objects. Both firmware images use 516 bytes of thread-local storage per task before alignment. |
 | Firmware size | The NOTE4 image is 586,720 bytes and the NOTE4C image is 1,537,472 bytes. Compared with v0.0.23, each saves 6,880 bytes in the read-only data section. Each board retained the same set of linked Blood exports. |
 | Emulated displays | The 100 timer, edition and frame checksum samples matched the Mac and both earlier ports. All six installer tests passed in memory. |
-| Kit and protocol | All 12 Blood tests, eight Swift tests and 15 offline review and emulator tests passed. The C protocol adapter passed its tests under AddressSanitizer and UndefinedBehaviorSanitizer. The focus, gallery and pairing buffers matched the previous release byte for byte. |
+| Kit and protocol | All 12 Blood tests, eight Swift tests and 16 offline review and emulator tests passed. The C protocol adapter passed its tests under AddressSanitizer and UndefinedBehaviorSanitizer. The focus, gallery and pairing buffers matched the previous release byte for byte. |
 | Apple builds | The macOS, unsigned iOS and simulator Release builds succeeded. Four interface tests passed on each of the iPhone and iPad simulators running 26.5, including light and dark appearance. We checked both modes in the captured frames. The resulting binaries require macOS 15 or iOS 17.4. |
 
 The [physical NOTE4](hardware.md#blood-v0024-on-hardware) passed all 100 USB comparisons with the v0.0.24 port. The NOTE4C last passed its hardware tests on [v0.0.23](hardware.md#december-26-2026-hardware-update). Its v0.0.24 image is built and awaits a hardware run.
 
 ## Weekly review
 
-From a current Tinta checkout, run the read-only check with Python 3, Git and curl.
+Once a week, check the [latest published Blood release](https://github.com/anomalyco/blood/releases/latest) from a current Tinta checkout. The command requires Python 3, Git and curl.
 
 ```sh
 ./scripts/blood_review.py
 ```
 
-It reads public GitHub metadata and Git refs. It checks the fork's parent and default branch, the official release tag and Apple Silicon download digest, the port commit and the two base branches. It runs on demand. There is no schedule, automatic merge or device update.
+The check accepts published releases only. It skips development branches, drafts and prereleases. It validates the official tag and Apple Silicon archive digest, the fork's parent and default branch, and both pinned commits below. It runs on demand and never pushes changes or opens a device.
 
-To see which files would conflict, give the command a full clone of the fork containing the pinned port. Use Git 2.38 or newer. The preview fetches missing commit objects and computes a merge tree for any new release and for upstream development. It leaves branches, the index and working files untouched. It also flags tests that would move or disappear from the verification suite, even when Git reports a clean merge. Blood v0.0.24 retired `compiler/comptime/fold_index_tests.blood` this way.
+To preview a newer release, provide a full clone containing the pinned port and use Git 2.38 or newer. If the release already matches, the command stops without opening that checkout. Otherwise, it fetches missing objects for the published commit and computes a merge tree without changing branches, the index or working files. It flags conflicts and tests that would move or disappear, even on a clean merge. Blood v0.0.24 retired `compiler/comptime/fold_index_tests.blood` this way.
 
 ```sh
 ./scripts/blood_review.py --preview ../blood-esp32
@@ -39,16 +39,14 @@ To see which files would conflict, give the command a full clone of the fork con
 
 | Exit | Meaning | Next step |
 | --- | --- | --- |
-| 0 | The release and port match Tinta's pins | Review any separate change on `dev`. A clean merge still needs build tests. |
+| 0 | The release and port match Tinta's pins | No update needed. |
 | 1 | The check could not verify the release, checkout or fork | Read the error. Keep the current pins until the discrepancy is explained. |
-| 2 | A newer release is available, even if the preview also found conflicts | Inspect the release and prepare a candidate. |
-| 3 | The release matches and the development preview found a conflict or a missing test | Review each listed file before trying a development build. |
+| 2 | A newer release is available | Review any conflicts or missing tests, then prepare and test a candidate. |
 
-### Three branches in [the fork](https://github.com/cardotrejos/blood-esp32)
+### Release branches in [the fork](https://github.com/cardotrejos/blood-esp32)
 
 | Branch | Role |
 | --- | --- |
-| [`dev`](https://github.com/cardotrejos/blood-esp32/tree/dev) | An unmodified snapshot of [Blood development](https://github.com/anomalyco/blood/tree/dev). It can move ahead of a release. |
 | [`upstream-release`](https://github.com/cardotrejos/blood-esp32/tree/upstream-release) | The exact commit of the official release tested with this port. This is the base of [the draft PR](https://github.com/cardotrejos/blood-esp32/pull/1). |
 | [`feat/xtensa-esp32s3`](https://github.com/cardotrejos/blood-esp32/tree/feat/xtensa-esp32s3) | The default branch. Contains the ESP32-S3 compiler and its bootstrap history. |
 
@@ -57,7 +55,7 @@ To see which files would conflict, give the command a full clone of the fork con
 Use a full fork clone alongside Tinta. Install the [Mac and ESP-IDF prerequisites](installation.md) first. On an Apple Silicon Mac, run these commands from Tinta.
 
 ```sh
-git clone https://github.com/cardotrejos/blood-esp32.git ../blood-esp32
+git clone --single-branch --branch feat/xtensa-esp32s3 https://github.com/cardotrejos/blood-esp32.git ../blood-esp32
 git -C ../blood-esp32 switch --detach "$(cat scripts/blood-revision)"
 ./scripts/blood_review.py --verify ../blood-esp32
 ```
@@ -95,12 +93,12 @@ To repeat only this test with the normal pinned compiler, run `./scripts/firmwar
 
 ## Prepare a new release
 
-1. In a full fork checkout, set the `upstream` remote to `https://github.com/anomalyco/blood.git`. Fetch its `dev` branch and the specific official tag. Confirm that the tag resolves to the source commit shown by the review command. Inspect upstream changes before building.
+1. In a full fork checkout, set the `upstream` remote to `https://github.com/anomalyco/blood.git`. Fetch only the official tag reported by the review command with `git fetch --no-tags upstream tag <tag>`. Confirm that the tag resolves to the reported source commit. Inspect the release changes before building.
 2. Run the merge preview from Tinta. Inspect each listed file in the fork. Check for upstream code that moved to another package or was retired.
 3. Start a candidate branch from the existing port. Merge the release tag, preserve the upstream workflow files and resolve changes in the live compiler paths. Keep the bootstrap source reachable in Git. The [target guide](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/esp32s3.md#build-the-compiler) explains the two compiler stages. For a new seed, adapt the intermediate validator to the release before building the final five-variant compiler. Keep bootstrap-only behavior out of the final tree.
 4. In a Tinta candidate branch, update [the release pin](../scripts/blood-release) with the version, source commit and macOS arm64 archive SHA-256. Set [the bootstrap](../scripts/blood-bootstrap-revision) and [the port](../scripts/blood-revision) to their full commit IDs. Refresh attribution and compare the generated headers. Check the minimum OS in Blood's Apple targets against [the app](../project.yml), [the Swift package](../Kit/Package.swift) and [the native build](../scripts/prepare.sh).
 5. Run the verification command against the committed candidate, preferably with `--qemu`. Compare compiler checks and lint findings with the unmodified release. Review any changes in code size, task stacks, exported symbols and sample results. Record physical testing separately.
-6. After review, fast-forward `upstream-release` and `feat/xtensa-esp32s3` together in the fork, then publish the matching Tinta pins. Refresh `dev` separately by fast-forward only. Repeat the read-only check from the published checkout.
+6. After review, fast-forward `upstream-release` and `feat/xtensa-esp32s3` together in the fork, then publish the matching Tinta pins. Repeat the read-only check from the published checkout.
 
 If a check fails, leave the published branches and pins in place. To recover an earlier known build, use its Tinta commit in a separate checkout and follow the same build instructions. The [installation and recovery guide](installation.md) covers physical devices.
 

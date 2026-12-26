@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Review a Blood release on demand. Never push, change branches or open a device."""
+"""Check the latest published Blood release without changing branches or opening devices."""
 import argparse
 import json
 import os
@@ -70,9 +70,9 @@ def latest():
         raise ValueError(f"Expected one {name} asset")
     digest = checked(assets[0]["digest"], r"sha256:[0-9a-f]{64}", "GitHub asset digest")
     ref = f"refs/tags/{tag}"
-    upstream = refs(OFFICIAL, ref, ref + "^{}", "refs/heads/dev")
+    upstream = refs(OFFICIAL, ref, ref + "^{}")
     source = upstream.get(ref + "^{}", upstream[ref])
-    return Release.parse(tag[1:], source, digest[7:]), upstream["refs/heads/dev"]
+    return Release.parse(tag[1:], source, digest[7:])
 
 
 def preview_merge(repo, port, candidate, label):
@@ -113,32 +113,24 @@ def status(pin, port, preview=None):
         raise ValueError(f"{FORK} is not a fork of {OFFICIAL}")
     if info["default_branch"] != BRANCH:
         raise ValueError(f"Expected {BRANCH} as the default branch of {FORK}")
-    release, tip = latest()
-    heads = refs(FORK, "refs/heads/dev", "refs/heads/upstream-release", f"refs/heads/{BRANCH}")
-    dev = heads["refs/heads/dev"]
+    release = latest()
+    heads = refs(FORK, "refs/heads/upstream-release", f"refs/heads/{BRANCH}")
     print(f"Tinta uses Blood v{pin.version} ({pin.source[:12]}) and port {port[:12]}")
     print(f"Latest official release is v{release.version} ({release.source[:12]})")
-    print(f"Development snapshots   upstream {tip[:12]}   fork {dev[:12]}")
-    if dev != tip:
-        print("Development has moved. Review it separately from the release.")
     if release.version == pin.version and release != pin:
         raise ValueError("The official tag or archive digest changed for the pinned version")
     if heads["refs/heads/upstream-release"] != pin.source or heads[f"refs/heads/{BRANCH}"] != port:
         raise ValueError("The fork branches differ from the pins in this Tinta checkout")
     if tuple(map(int, release.version.split("."))) < tuple(map(int, pin.version.split("."))):
         raise ValueError("GitHub's latest release is older than the local pin")
-    review_needed = False
-    if preview:
-        if release != pin:
-            review_needed = preview_merge(preview, port, release.source, f"v{release.version}")
-        if tip != release.source:
-            review_needed |= preview_merge(preview, port, tip, "Upstream dev")
     if release != pin:
+        if preview:
+            preview_merge(preview, port, release.source, f"v{release.version}")
         print("New release available. Review the changes before updating scripts/blood-release.")
         print(*release)
         return 2
     print("The fork and Tinta match the latest release pins.")
-    return 3 if review_needed else 0
+    return 0
 
 
 def verify(repo, pin, port, qemu=False):
@@ -197,7 +189,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preview", type=Path, metavar="CHECKOUT",
-                      help="preview merge conflicts and removed compiler tests in a full Blood clone")
+                      help="preview a newer published release in a full Blood clone")
     mode.add_argument("--verify", type=Path, metavar="CHECKOUT",
                       help="build the pinned candidate and test both firmware images locally")
     parser.add_argument("--qemu", action="store_true", help="also execute the ESP32-S3 tests in Espressif QEMU")

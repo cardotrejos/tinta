@@ -21,21 +21,25 @@ def local_git(repo, *args):
 class ReleaseReview(unittest.TestCase):
     pin = review.Release("0.0.23", "1" * 40, "2" * 64)
     port = "3" * 40
-    dev = "4" * 40
 
     def status(self, release, *, port=None, source=None, parent=review.OFFICIAL,
                branch=review.BRANCH, preview=None):
         info = {"fork": True, "parent": {"full_name": parent}, "default_branch": branch}
-        heads = {"refs/heads/dev": self.dev,
-                 "refs/heads/upstream-release": source or self.pin.source,
+        heads = {"refs/heads/upstream-release": source or self.pin.source,
                  f"refs/heads/{review.BRANCH}": port or self.port}
         with patch.object(review, "api", return_value=info), \
-             patch.object(review, "latest", return_value=(release, "5" * 40)), \
-             patch.object(review, "refs", return_value=heads), redirect_stdout(StringIO()):
-            return review.status(self.pin, self.port, preview)
+             patch.object(review, "latest", return_value=release), \
+             patch.object(review, "refs", return_value=heads) as refs, redirect_stdout(StringIO()):
+            result = review.status(self.pin, self.port, preview)
+            refs.assert_called_once_with(review.FORK, "refs/heads/upstream-release",
+                                         f"refs/heads/{review.BRANCH}")
+            return result
 
-    def test_development_can_move_independently(self):
-        self.assertEqual(self.status(self.pin), 0)
+    def test_current_release_never_opens_preview_checkout(self):
+        with patch.object(review, "preview_merge") as merge:
+            self.assertEqual(self.status(self.pin), 0)
+            self.assertEqual(self.status(self.pin, preview=Path.cwd()), 0)
+            merge.assert_not_called()
 
     def test_new_release_is_distinct_from_failure(self):
         self.assertEqual(self.status(review.Release("0.0.100", "6" * 40, "7" * 64)), 2)
@@ -51,14 +55,13 @@ class ReleaseReview(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.status(self.pin, **field)
 
-    def test_preview_reports_development_conflicts_separately(self):
-        with patch.object(review, "preview_merge", return_value=True) as merge:
-            self.assertEqual(self.status(self.pin, preview=Path.cwd()), 3)
-            merge.assert_called_once_with(Path.cwd(), self.port, "5" * 40, "Upstream dev")
-            merge.reset_mock()
-            new = review.Release("0.0.24", "6" * 40, "7" * 64)
-            self.assertEqual(self.status(new, preview=Path.cwd()), 2)
-            self.assertEqual(merge.call_count, 2)
+    def test_preview_only_targets_the_new_official_release(self):
+        new = review.Release("0.0.24", "6" * 40, "7" * 64)
+        for conflicts in (False, True):
+            with self.subTest(conflicts=conflicts), \
+                 patch.object(review, "preview_merge", return_value=conflicts) as merge:
+                self.assertEqual(self.status(new, preview=Path.cwd()), 2)
+                merge.assert_called_once_with(Path.cwd(), self.port, new.source, "v0.0.24")
 
     def test_preview_preserves_checkout_and_local_edits(self):
         with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()) as report:
@@ -74,17 +77,17 @@ class ReleaseReview(unittest.TestCase):
             git("init", "-q", "-b", "port")
             base = change("base")
             port = change("port")
-            git("switch", "-q", "-c", "dev", base)
-            dev = change("dev")
+            git("switch", "-q", "-c", "release", base)
+            release = change("release")
             (repo / "feature").write_text("unsaved\n")
             before = git("show-ref"), git("status", "--porcelain")
             self.assertFalse(review.preview_merge(repo, port, base, "Release"))
-            self.assertTrue(review.preview_merge(repo, port, dev, "Development"))
+            self.assertTrue(review.preview_merge(repo, port, release, "New release"))
             self.assertIn("0 conflicting paths with the port", report.getvalue())
             self.assertIn("1 conflicting path with the port", report.getvalue())
             self.assertIn("feature", report.getvalue())
             self.assertEqual(before, (git("show-ref"), git("status", "--porcelain")))
-            self.assertEqual(git("branch", "--show-current"), "dev")
+            self.assertEqual(git("branch", "--show-current"), "release")
             self.assertEqual((repo / "feature").read_text(), "unsaved\n")
 
     def test_clean_preview_detects_moved_compiler_test(self):
@@ -102,26 +105,35 @@ class ReleaseReview(unittest.TestCase):
             git("mv", name, "compiler/eval/new_tests.blood")
             git("commit", "-qm", "Move the test")
             moved = git("rev-parse", "HEAD")
-            self.assertTrue(review.preview_merge(repo, port, moved, "Development"))
+            self.assertTrue(review.preview_merge(repo, port, moved, "New release"))
             self.assertIn("0 conflicting paths", report.getvalue())
             self.assertIn(name, report.getvalue())
             self.assertFalse(review.preview_merge(repo, moved, port, "Previous release"))
 
-    def test_annotated_tag_resolves_to_source_commit(self):
+    def test_lightweight_and_annotated_tags_resolve_to_the_release_commit(self):
         release = {"tag_name": "v0.0.23", "draft": False, "prerelease": False,
                    "assets": [{"name": "blood-0.0.23-macos-arm64.tar.gz",
                                "digest": "sha256:" + self.pin.digest}]}
         ref = "refs/tags/v0.0.23"
-        data = {ref: "a" * 40, ref + "^{}": self.pin.source, "refs/heads/dev": self.dev}
-        with patch.object(review, "api", return_value=release), \
-             patch.object(review, "refs", return_value=data):
-            self.assertEqual(review.latest(), (self.pin, self.dev))
-            release["assets"] = []
-            with self.assertRaises(ValueError):
+        for data in ({ref: self.pin.source}, {ref: "a" * 40, ref + "^{}": self.pin.source}):
+            with self.subTest(data=data), patch.object(review, "api", return_value=release) as api, \
+                 patch.object(review, "refs", return_value=data) as refs:
+                self.assertEqual(review.latest(), self.pin)
+                api.assert_called_once_with(f"{review.OFFICIAL}/releases/latest")
+                refs.assert_called_once_with(review.OFFICIAL, ref, ref + "^{}")
+        with patch.object(review, "api", return_value={**release, "assets": []}):
+            with self.assertRaisesRegex(ValueError, "macos-arm64"):
                 review.latest()
-            release["prerelease"] = True
-            with self.assertRaisesRegex(ValueError, "published"):
-                review.latest()
+
+    def test_unpublished_releases_are_rejected_before_reading_refs(self):
+        for field in ("draft", "prerelease"):
+            release = {"draft": False, "prerelease": False}
+            release[field] = True
+            with self.subTest(field=field), patch.object(review, "api", return_value=release), \
+                 patch.object(review, "refs") as refs:
+                with self.assertRaisesRegex(ValueError, "published"):
+                    review.latest()
+                refs.assert_not_called()
 
     def test_wrong_commit_or_local_changes_stop_before_build(self):
         for answers in (["6" * 40], [self.port, " M compiler/def.blood"]):
