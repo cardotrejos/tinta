@@ -42,9 +42,6 @@ struct TintaApp: App {
         #else
         WindowGroup {
             RootView(studio: studio)
-                #if DEBUG
-                .preferredColorScheme(ProcessInfo.processInfo.arguments.contains("--dark-ui-test") ? .dark : nil)
-                #endif
         }
         #endif
     }

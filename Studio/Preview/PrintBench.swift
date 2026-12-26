@@ -62,7 +62,7 @@ struct PrintBench: View {
                     }
                     .foregroundStyle(.black.opacity(0.78)).padding()
                 } else {
-                    ProgressView().controlSize(.small).preferredColorScheme(.light)
+                    ProgressView().controlSize(.small).environment(\.colorScheme, .light)
                 }
             }
             .background(.white)

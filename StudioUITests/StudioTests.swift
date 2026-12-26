@@ -47,6 +47,13 @@ final class StudioTests: XCTestCase {
     }
 
     func testWorkspace() async throws {
+        #if os(iOS)
+        let device = XCUIDevice.shared
+        let original = device.appearance
+        defer { device.appearance = original }
+        device.appearance = .light
+        XCTAssertEqual(device.appearance, .light)
+        #endif
         let app = launch()
         XCTAssertTrue(item("next-print",app).waitForExistence(timeout: 15))
         try await capture(app, name: "Almanac")
@@ -71,7 +78,12 @@ final class StudioTests: XCTestCase {
 
     #if os(iOS)
     func testDarkWorkspace() async throws {
-        let app = launch(["--dark-ui-test"])
+        let device = XCUIDevice.shared
+        let original = device.appearance
+        defer { device.appearance = original }
+        device.appearance = .dark
+        XCTAssertEqual(device.appearance, .dark)
+        let app = launch()
         XCTAssertTrue(item("next-print", app).waitForExistence(timeout: 15))
         try await capture(app, name: "AlmanacDark")
         edit("focus", app)
