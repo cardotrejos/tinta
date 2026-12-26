@@ -42,4 +42,4 @@ target_link_options(${COMPONENT_LIB} INTERFACE "LINKER:-z,noexecstack")
 
 Include `Uptime.h` and call `tinta_uptime(0)` from a task after ESP Timer initialization. The example measures uptime for the current boot. Tinta uses the [board clock](../../Firmware/main/board.c) and [Blood calendar logic](../../Engine/agenda.blood) to select a print by local time.
 
-Use one Blood library per firmware image. To combine the example with Tinta, add the function and its symbol declarations to the `paper` package. Review the [stack and TLS requirements](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/targets.md#esp32-s3-static-libraries) before installing a custom build.
+Use one Blood library per firmware image. To combine the example with Tinta, add the function and its symbol declarations to the `paper` package. Review the [stack and TLS requirements](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/esp32s3.md) before installing a custom build.

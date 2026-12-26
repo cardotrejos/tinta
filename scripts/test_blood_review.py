@@ -1,0 +1,151 @@
+"""Offline checks for release detection and local verification boundaries."""
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import blood_review as review
+import compare_qemu as emulator
+
+
+class ReleaseReview(unittest.TestCase):
+    pin = review.Release("0.0.23", "1" * 40, "2" * 64)
+    port = "3" * 40
+    dev = "4" * 40
+
+    def status(self, release, *, port=None, source=None, parent=review.OFFICIAL,
+               branch=review.BRANCH, preview=None):
+        info = {"fork": True, "parent": {"full_name": parent}, "default_branch": branch}
+        heads = {"refs/heads/dev": self.dev,
+                 "refs/heads/upstream-release": source or self.pin.source,
+                 f"refs/heads/{review.BRANCH}": port or self.port}
+        with patch.object(review, "api", return_value=info), \
+             patch.object(review, "latest", return_value=(release, "5" * 40)), \
+             patch.object(review, "refs", return_value=heads), redirect_stdout(StringIO()):
+            return review.status(self.pin, self.port, preview)
+
+    def test_development_can_move_independently(self):
+        self.assertEqual(self.status(self.pin), 0)
+
+    def test_new_release_is_distinct_from_failure(self):
+        self.assertEqual(self.status(review.Release("0.0.100", "6" * 40, "7" * 64)), 2)
+
+    def test_replaced_or_older_release_is_refused(self):
+        for field in ({"digest": "8" * 64}, {"source": "9" * 40}, {"version": "0.0.9"}):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.status(self.pin._replace(**field))
+
+    def test_fork_drift_is_refused(self):
+        for field in ({"parent": "another/project"}, {"branch": "dev"},
+                      {"port": "a" * 40}, {"source": "b" * 40}):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.status(self.pin, **field)
+
+    def test_preview_reports_development_conflicts_separately(self):
+        with patch.object(review, "preview_merge", return_value=True) as merge:
+            self.assertEqual(self.status(self.pin, preview=Path.cwd()), 3)
+            merge.assert_called_once_with(Path.cwd(), self.port, "5" * 40, "Upstream dev")
+            merge.reset_mock()
+            new = review.Release("0.0.24", "6" * 40, "7" * 64)
+            self.assertEqual(self.status(new, preview=Path.cwd()), 2)
+            self.assertEqual(merge.call_count, 2)
+
+    def test_preview_preserves_checkout_and_local_edits(self):
+        with tempfile.TemporaryDirectory() as directory, redirect_stdout(StringIO()) as report:
+            repo = Path(directory)
+
+            def git(*args):
+                return review.output("git", "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                                     "-c", "commit.gpgSign=false", "-c", "core.hooksPath=/dev/null",
+                                     *args, cwd=repo)
+
+            def change(text):
+                (repo / "feature").write_text(text + "\n")
+                git("add", "feature")
+                git("commit", "-qm", text)
+                return git("rev-parse", "HEAD")
+
+            git("init", "-q", "-b", "port")
+            base = change("base")
+            port = change("port")
+            git("switch", "-q", "-c", "dev", base)
+            dev = change("dev")
+            (repo / "feature").write_text("unsaved\n")
+            before = git("show-ref"), git("status", "--porcelain")
+            self.assertFalse(review.preview_merge(repo, port, base, "Release"))
+            self.assertTrue(review.preview_merge(repo, port, dev, "Development"))
+            self.assertIn("feature", report.getvalue())
+            self.assertEqual(before, (git("show-ref"), git("status", "--porcelain")))
+            self.assertEqual(git("branch", "--show-current"), "dev")
+            self.assertEqual((repo / "feature").read_text(), "unsaved\n")
+
+    def test_annotated_tag_resolves_to_source_commit(self):
+        release = {"tag_name": "v0.0.23", "draft": False, "prerelease": False,
+                   "assets": [{"name": "blood-0.0.23-macos-arm64.tar.gz",
+                               "digest": "sha256:" + self.pin.digest}]}
+        ref = "refs/tags/v0.0.23"
+        data = {ref: "a" * 40, ref + "^{}": self.pin.source, "refs/heads/dev": self.dev}
+        with patch.object(review, "api", return_value=release), \
+             patch.object(review, "refs", return_value=data):
+            self.assertEqual(review.latest(), (self.pin, self.dev))
+            release["assets"] = []
+            with self.assertRaises(ValueError):
+                review.latest()
+            release["prerelease"] = True
+            with self.assertRaisesRegex(ValueError, "published"):
+                review.latest()
+
+    def test_wrong_commit_or_local_changes_stop_before_build(self):
+        for answers in (["6" * 40], [self.port, " M compiler/def.blood"]):
+            with self.subTest(answers=answers), patch.object(review, "output", side_effect=answers), \
+                 patch.object(subprocess, "run") as run, self.assertRaises(ValueError):
+                review.verify(Path.cwd(), self.pin, self.port)
+            run.assert_not_called()
+
+    def test_failed_compiler_check_stops_before_firmware(self):
+        failed = subprocess.CalledProcessError(1, "blood test")
+        with patch.object(review, "output", side_effect=[self.port, ""]), \
+             patch.object(subprocess, "run", side_effect=[None] * 4 + [failed]) as run, \
+             redirect_stdout(StringIO()), self.assertRaises(subprocess.CalledProcessError):
+            review.verify(Path.cwd(), self.pin, self.port)
+        self.assertEqual(run.call_args.args[0][1], "test")
+        self.assertIn("compiler/eval/interp_tests.blood", run.call_args.args[0])
+        self.assertNotIn("firmware.sh", str([call.args[0] for call in run.call_args_list]))
+
+    def test_verification_checks_all_changed_sources_and_never_flashes(self):
+        responses = [self.port, "", "compiler/codegen/a.blood\0std/b.blood\0"]
+        with patch.object(review, "output", side_effect=responses), \
+             patch.object(subprocess, "run") as run, redirect_stdout(StringIO()):
+            self.assertEqual(review.verify(Path.cwd(), self.pin, self.port, qemu=True), 0)
+        commands = [list(map(str, call.args[0])) for call in run.call_args_list]
+        checks = [cmd[1:] for cmd in commands if cmd[1:2] == ["check"]]
+        self.assertEqual(checks, [["check", "compiler/codegen/a.blood", "std/b.blood"]])
+        self.assertEqual([cmd[1] for cmd in commands if cmd[0] == "./scripts/firmware.sh"],
+                         ["qemu", "note4", "note4c"])
+        self.assertFalse(any(arg in ("--usb", "install", "restore", "flash", "scripts/device.py")
+                             for cmd in commands for arg in cmd))
+
+
+class EmulatedFrames(unittest.TestCase):
+    expected = [f"SAMPLE {i}" for i in range(100)] + [emulator.DONE]
+
+    def test_ignores_boot_messages(self):
+        lines = ["ESP-ROM", *[line + "\r\n" for line in self.expected]]
+        self.assertEqual(emulator.compare(self.expected, lines), 100)
+
+    def test_rejects_missing_reordered_or_truncated_results(self):
+        ok = self.expected
+        for invalid in (ok[:-1], ok[1:], [ok[1], ok[0], *ok[2:]], [*ok[:-2], emulator.DONE]):
+            with self.assertRaises(RuntimeError):
+                emulator.compare(ok, invalid)
+
+    def test_rejects_failed_host(self):
+        with self.assertRaises(RuntimeError):
+            emulator.compare([], [])
+
+
+if __name__ == "__main__":
+    unittest.main()

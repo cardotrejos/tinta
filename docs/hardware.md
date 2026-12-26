@@ -1,6 +1,16 @@
 # Hardware validation
 
-**December 24, 2026 · Tinta 0.2.1 · ESP32-S3 · ESP-IDF 5.5.5.** One NOTE4 and one NOTE4C were connected to an Apple Silicon Mac. Both have 16 MiB of flash and 8 MiB of PSRAM. Each runs the [Blood engine](../Engine) compiled to native Xtensa code. The [compiler PR](https://github.com/cardotrejos/blood-esp32/pull/1) describes the target and ABI.
+## December 26, 2026 hardware update
+
+The [ESP32-S3 compiler at `15bddef4`](https://github.com/cardotrejos/blood-esp32/commit/15bddef48d2e9f5f7596e13acb2956d9a7990e70) incorporates [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23). Tinta’s application version remains `0.2.1`. We distinguished the builds by reading back the complete application and comparing it with the local binary. The original bootloader and factory application matched their backups.
+
+The NOTE4C booted the new image and passed 100 USB comparisons against the Mac. Its 30,000-byte four-ink frame matched both the pre-update frame and the same print in Tinta’s gallery. The board reported a 20.25-second refresh, a valid clock and no panel or storage errors. Both IPC tasks retained at least 1,812 bytes of stack during this run.
+
+## December 24, 2026 release
+
+**December 24, 2026 · [Tinta 0.2.1](https://github.com/cardotrejos/tinta/tree/b18a8c6f2d52bf7ef60c9362502ca3d616d639e6) · ESP32-S3 · ESP-IDF 5.5.5.** One NOTE4 and one NOTE4C were connected to an Apple Silicon Mac. Both have 16 MiB of flash and 8 MiB of PSRAM. Each runs the [Blood engine](../Engine) compiled to native Xtensa code. The [compiler PR](https://github.com/cardotrejos/blood-esp32/pull/1) describes the target and ABI.
+
+These results apply to the firmware installed on December 24. See [Blood updates](blood.md) for tests of the newer compiler in the ESP32-S3 emulator.
 
 | Test | NOTE4 | NOTE4C |
 | --- | --- | --- |
@@ -65,4 +75,4 @@ With Tinta 0.2.0 on both boards, the Mac completed discovery, pairing, transfer,
 
 ## What the boards caught
 
-An Xtensa prologue could overwrite the sixth argument in register A7. The target now omits the frame pointer and retains bounds checks. Adding thread-local data also required larger ESP-IDF IPC task stacks. At 3,072 bytes per IPC task the smallest observed margin after pairing exceeded 1,600 bytes. Review the [target guide](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/targets.md#esp32-s3-static-libraries) before changing the workload or linking other components.
+An Xtensa prologue could overwrite the sixth argument in register A7. The target now omits the frame pointer and retains bounds checks. Adding thread-local data also required larger ESP-IDF IPC task stacks. At 3,072 bytes per IPC task the smallest observed margin after pairing exceeded 1,600 bytes. Review the [target guide](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/esp32s3.md) before changing the workload or linking other components.

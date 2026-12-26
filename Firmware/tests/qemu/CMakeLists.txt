@@ -1,0 +1,8 @@
+cmake_minimum_required(VERSION 3.16)
+if(POLICY CMP0225)
+    cmake_policy(SET CMP0225 NEW)
+endif()
+set(IDF_TARGET "esp32s3")
+set(COMPONENTS main)
+include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+project(tinta_compare)

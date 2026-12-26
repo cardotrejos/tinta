@@ -2,7 +2,7 @@
 
 **Three priorities on your desk. A new print every morning.** Tinta is an e-paper development kit for the ZecTrix NOTE4 and NOTE4C. A [Blood](https://blood-lang.org/) engine runs on the Mac, iOS and the ESP32-S3 inside each display. The timer, buttons and daily collection keep working when you close the app.
 
-[Quick start](docs/quickstart.md) · [Installation and recovery](docs/installation.md) · [Build with TintaKit](docs/kit.md) · [Hardware tests](docs/hardware.md) · [Design](DESIGN.md) · [Blood compiler PR](https://github.com/cardotrejos/blood-esp32/pull/1)
+[Quick start](docs/quickstart.md) · [Installation and recovery](docs/installation.md) · [Build with TintaKit](docs/kit.md) · [Hardware tests](docs/hardware.md) · [Design](DESIGN.md) · [Blood updates](docs/blood.md) · [Compiler PR](https://github.com/cardotrejos/blood-esp32/pull/1)
 
 | NOTE4 · Focus | NOTE4C · Almanac |
 | --- | --- |
@@ -22,6 +22,8 @@ cd tinta
 ```
 
 One [Blood function](Examples/Uptime/uptime.blood) takes a preview time on the Mac and calls `esp_timer_get_time` on the ESP32-S3. The script runs its host tests and emits an Xtensa static library and C header. It never opens a serial port.
+
+The current port is based on [Blood v0.0.23](https://github.com/anomalyco/blood/releases/tag/v0.0.23). Run `./scripts/blood_review.py` to check for a newer release. The [update guide](docs/blood.md) shows how to test the ESP32-S3 build in QEMU.
 
 ## Try the editor
 
@@ -71,7 +73,7 @@ Tinta is an independent, experimental project. We tested two physical boards ove
 | [Firmware](Firmware) | ESP-IDF handles startup, peripherals, storage, communications and panel drivers. The [Blood fork](https://github.com/cardotrejos/blood-esp32) generates native ELF32 Xtensa objects for the firmware link. |
 
 ```sh
-./scripts/check.sh          # Blood, Swift and the C protocol adapter
+./scripts/check.sh          # Blood, Swift, release checks and the C protocol adapter
 ./scripts/check.sh --usb    # 100 extra comparisons per connected board, in RAM
 ./scripts/native.sh         # Build the display engine for ESP32-S3
 ```

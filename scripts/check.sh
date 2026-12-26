@@ -6,16 +6,17 @@ case "${1:-local}" in
   local|--usb) ;;
   *) echo "Usage: $0 [--usb]" >&2; exit 2 ;;
 esac
+python3 scripts/test_blood_review.py
 ./scripts/prepare.sh
-tools="$(cd vendor/ink-lab && pwd -P)"
+seed="$(./scripts/blood-seed.sh)"
 export BLOOD_JOBS="${BLOOD_JOBS:-4}"
 unset BLOOD_CC BLOOD_STD_STORE BLOOD_CPU
 for package in Core Engine; do
   (
     cd "$package"
-    "$tools/blood-dist/blood" check .
-    "$tools/blood-dist/blood" lint .
-    "$tools/blood-dist/blood" test .
+    "$seed/blood" check .
+    "$seed/blood" lint .
+    "$seed/blood" test .
   )
 done
 engine=build/native/TintaPaper/macos-arm64

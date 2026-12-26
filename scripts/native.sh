@@ -10,7 +10,6 @@ root="$(cd "$(dirname "$0")/.." && pwd -P)"
 cd "$root"
 mkdir -p vendor/ink-lab build/device build/Notices
 cache="$(cd vendor/ink-lab && pwd -P)"
-bootstrap="$cache/blood-dist/blood"
 export BLOOD_JOBS="${BLOOD_JOBS:-6}"
 clang_root="${ESP_CLANG_ROOT:-$cache/esp-clang}"
 if [[ ! -x "$clang_root/bin/clang" ]]; then
@@ -32,8 +31,9 @@ if [[ -n "${TINTA_BLOOD:-}" ]]; then
   compiler="$TINTA_BLOOD"
   store="$BLOOD_STD_STORE"
 else
-  ./scripts/blood-seed.sh
   commit="$(cat scripts/blood-revision)"
+  [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid Blood port revision." >&2; exit 1; }
+  bootstrap="$(./scripts/blood-seed.sh)/blood"
   repo="${BLOOD_SOURCE:-$cache/blood-esp32}"
   if [[ ! -e "$repo/.git" ]]; then
     if [[ -n "${BLOOD_SOURCE:-}" ]]; then echo "No repository found in $repo." >&2; exit 1; fi
@@ -57,27 +57,32 @@ else
   out="$cache/compiler-$revision"
   compiler="$out/blood"
   store="$out/sysroot"
-  if [[ ! -f "$out/ready" || ! -x "$compiler" || ! -d "$store" ]]; then
+  if [[ ! -f "$out/ready" || ! -x "$compiler" || ! -s "$store/sysroot.k2" ]]; then
     mkdir -p "$out"
     (
       cd "$repo"
       unset BLOOD_CC BLOOD_CPU
       export BLOOD_STD_STORE=0
-      # v0.0.22 knows four OS variants. Compile the strict five-variant
+      # The release knows four OS variants. Compile the strict five-variant
       # validator against its old standard library, then build the full fork.
       step="$(cat "$root/scripts/blood-bootstrap-revision")"
-      [[ "$step" =~ ^[0-9a-f]{40}$ ]] || exit 1
+      [[ "$step" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid bootstrap revision." >&2; exit 1; }
       stage="$cache/bootstrap-$step"
       if [[ ! -x "$stage/blood" ]]; then
         if ! git cat-file -e "$step^{commit}" 2>/dev/null; then
           git fetch --depth 1 origin "$step"
         fi
         mkdir -p "$stage"
-        seed_src="$(mktemp -d "$stage/source.XXXXXX")"
-        git archive "$step" | tar -xf - -C "$seed_src"
-        (cd "$seed_src" && "$bootstrap" build --dev blood.drive.main -o "$stage/blood.next")
-        mv "$stage/blood.next" "$stage/blood"
-        rm -rf "$seed_src"
+        # A source archive has no .git directory. Build it outside the
+        # enclosing project so Blood v0.0.23 cannot select the wrong checkout.
+        (
+          seed_src="$(mktemp -d "${TMPDIR:-/tmp}/tinta-blood.XXXXXXXX")"
+          trap 'rm -rf "$seed_src"' EXIT
+          git archive "$step" | tar -xf - -C "$seed_src"
+          cd "$seed_src"
+          "$bootstrap" build --dev blood.drive.main -o "$stage/blood.next"
+          mv "$stage/blood.next" "$stage/blood"
+        )
       fi
       "$stage/blood" build --dev blood.drive.main -o "$compiler"
       "$compiler" build --std-store "$store"

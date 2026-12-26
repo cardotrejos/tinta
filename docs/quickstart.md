@@ -16,7 +16,7 @@ cd tinta
 
 Open [uptime.blood](../Examples/Uptime/uptime.blood). The example calls `esp_timer_get_time` when the target is `.BareMetal` and accepts a preview time on the host. The script runs two host tests and emits `build/uptime/libUptime.a` and `build/uptime/Uptime.h`. The archive contains native Xtensa objects. ESP-IDF supplies the timer implementation at link time.
 
-To build the full display engine, run `./scripts/native.sh`. The generated header and static library are in `build/device`. See the [compiler guide](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/targets.md#esp32-s3-static-libraries) for the bootstrap, ABI and task stack requirements.
+To build the full display engine, run `./scripts/native.sh`. The generated header and static library are in `build/device`. See the [compiler guide](https://github.com/cardotrejos/blood-esp32/blob/feat/xtensa-esp32s3/docs/esp32s3.md) for the bootstrap, ABI and task stack requirements.
 
 ## Edit a page
 
